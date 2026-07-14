@@ -1,0 +1,22 @@
+{
+  "name": "lid-close-alarm",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "app",
+    "daemon"
+  ],
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --filter=@lid-close-alarm/app",
+    "test": "turbo run test",
+    "package": "turbo run package",
+    "release": "turbo run release",
+    "build:daemon": "turbo run build --filter=@lid-close-alarm/daemon",
+    "build:app": "turbo run build --filter=@lid-close-alarm/app"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.4"
+  },
+  "packageManager": "npm@10.9.2"
+}

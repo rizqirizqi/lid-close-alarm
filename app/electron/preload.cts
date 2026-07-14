@@ -1,0 +1,17 @@
+import { contextBridge, ipcRenderer } from "electron";
+
+contextBridge.exposeInMainWorld("lidAlarm", {
+  startDaemon: () => ipcRenderer.invoke("daemon:start"),
+  stopDaemon: () => ipcRenderer.invoke("daemon:stop"),
+  getStatus: () => ipcRenderer.invoke("daemon:status"),
+  getConfig: () => ipcRenderer.invoke("daemon:config:get"),
+  updateConfig: (body: unknown) => ipcRenderer.invoke("daemon:config:put", body),
+  setPassword: (body: unknown) => ipcRenderer.invoke("daemon:password", body),
+  arm: () => ipcRenderer.invoke("daemon:arm"),
+  disarm: () => ipcRenderer.invoke("daemon:disarm"),
+  testAlarm: () => ipcRenderer.invoke("daemon:test-alarm"),
+  simulateLidClose: () => ipcRenderer.invoke("daemon:simulate-lid-close"),
+  installService: () => ipcRenderer.invoke("daemon:install"),
+  getPaths: () => ipcRenderer.invoke("app:paths"),
+  openConfigDir: () => ipcRenderer.invoke("app:open-config-dir"),
+});

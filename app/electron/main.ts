@@ -1,0 +1,671 @@
+import { app, BrowserWindow, dialog, ipcMain, Menu, Tray, nativeImage, screen, shell } from "electron";
+import { spawn, execFile, ChildProcess } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+const DEFAULT_PORT = 45123;
+const DAEMON_READY_TIMEOUT_MS = 15_000;
+
+function daemonConfigDir(): string {
+  if (process.platform === "win32") {
+    return path.join(process.env.APPDATA ?? "", "lid-close-alarm");
+  }
+  if (process.platform === "darwin") {
+    return path.join(os.homedir(), "Library", "Application Support", "lid-close-alarm");
+  }
+  return path.join(os.homedir(), ".config", "lid-close-alarm");
+}
+
+function electronUserDataDir(): string {
+  if (process.platform === "win32") {
+    return path.join(process.env.APPDATA ?? "", "lid-close-alarm-electron");
+  }
+  if (process.platform === "darwin") {
+    return path.join(os.homedir(), "Library", "Application Support", "lid-close-alarm-electron");
+  }
+  return path.join(os.homedir(), ".config", "lid-close-alarm-electron");
+}
+
+app.setPath("userData", electronUserDataDir());
+
+let mainWindow: BrowserWindow | null = null;
+let unlockWindow: BrowserWindow | null = null;
+let suppressUnlockOverlay = false;
+let unlockOverlayShown = false;
+let lastAlarmingState: boolean | null = null;
+let tray: Tray | null = null;
+let daemonProcess: ChildProcess | null = null;
+let alarmPollTimer: ReturnType<typeof setInterval> | null = null;
+
+interface AppConfigFile {
+  ipc_token?: string;
+  ipc_port?: number;
+}
+
+interface PublicConfig {
+  enabled: boolean;
+  volume: number;
+  sound_path: string | null;
+  skip_when_docked: boolean;
+  password_is_set: boolean;
+}
+
+const DEFAULT_PUBLIC_CONFIG: PublicConfig = {
+  enabled: true,
+  volume: 1,
+  sound_path: null,
+  skip_when_docked: true,
+  password_is_set: false,
+};
+
+function configDir(): string {
+  return daemonConfigDir();
+}
+
+function configPath(): string {
+  return path.join(configDir(), "config.toml");
+}
+
+function portFilePath(): string {
+  return path.join(configDir(), "daemon.port");
+}
+
+function readConfigFile(): AppConfigFile {
+  try {
+    const raw = fs.readFileSync(configPath(), "utf8");
+    const result: AppConfigFile = {};
+    const tokenMatch = raw.match(/^ipc_token\s*=\s*"([^"]+)"/m);
+    const portMatch = raw.match(/^ipc_port\s*=\s*(\d+)/m);
+    if (tokenMatch) result.ipc_token = tokenMatch[1];
+    if (portMatch) result.ipc_port = Number(portMatch[1]);
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+function readDaemonPort(): number {
+  try {
+    const fromFile = Number.parseInt(fs.readFileSync(portFilePath(), "utf8").trim(), 10);
+    if (!Number.isNaN(fromFile) && fromFile > 0) {
+      return fromFile;
+    }
+  } catch {
+    // fall through
+  }
+
+  return readConfigFile().ipc_port ?? DEFAULT_PORT;
+}
+
+function daemonBinaryPath(): string {
+  if (app.isPackaged) {
+    return path.join(
+      process.resourcesPath,
+      "daemon",
+      process.platform === "win32" ? "lid-close-alarm-daemon.exe" : "lid-close-alarm-daemon",
+    );
+  }
+
+  const candidates = [
+    path.resolve(__dirname, "../resources/daemon/lid-close-alarm-daemon"),
+    path.resolve(__dirname, "../../daemon/target/release/lid-close-alarm-daemon"),
+    path.resolve(__dirname, "../../daemon/target/debug/lid-close-alarm-daemon"),
+  ];
+
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+
+  return candidates[0];
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function connectionError(error: unknown): boolean {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+
+  const message = error.message.toLowerCase();
+  const cause = String((error as Error & { cause?: unknown }).cause ?? "").toLowerCase();
+
+  return (
+    message.includes("fetch failed") ||
+    message.includes("econnrefused") ||
+    message.includes("enotfound") ||
+    message.includes("socket") ||
+    cause.includes("econnrefused") ||
+    cause.includes("connect")
+  );
+}
+
+async function daemonFetch<T>(
+  endpoint: string,
+  options: RequestInit & { requireAuth?: boolean } = {},
+): Promise<T> {
+  const { requireAuth = true, ...fetchOptions } = options;
+  const cfg = readConfigFile();
+  const port = readDaemonPort();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(fetchOptions.headers as Record<string, string>),
+  };
+
+  if (requireAuth && cfg.ipc_token) {
+    headers.Authorization = `Bearer ${cfg.ipc_token}`;
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`http://127.0.0.1:${port}${endpoint}`, {
+      ...fetchOptions,
+      headers,
+    });
+  } catch (error) {
+    if (connectionError(error)) {
+      throw new Error("Daemon is not running. Click Start Daemon or run: lid-close-alarm-daemon --foreground");
+    }
+    throw error;
+  }
+
+  if (!response.ok) {
+    const text = await response.text();
+    const message = text || `Request failed: ${response.status}`;
+    const error = new Error(message) as Error & { status?: number };
+    error.status = response.status;
+    throw error;
+  }
+
+  const text = await response.text();
+  if (!text.trim()) {
+    return undefined as T;
+  }
+
+  return JSON.parse(text) as T;
+}
+
+async function isDaemonReachable(): Promise<boolean> {
+  try {
+    await daemonFetch("/status", { requireAuth: false });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function waitForDaemonReady(): Promise<void> {
+  const deadline = Date.now() + DAEMON_READY_TIMEOUT_MS;
+
+  while (Date.now() < deadline) {
+    if (await isDaemonReachable()) {
+      return;
+    }
+    await sleep(250);
+  }
+
+  throw new Error("Daemon failed to start. Check daemon.log in the config folder.");
+}
+
+function spawnDaemonProcess(): void {
+  const binary = daemonBinaryPath();
+  if (!fs.existsSync(binary)) {
+    throw new Error(`Daemon binary not found at ${binary}. Build it with: cd daemon && cargo build --release`);
+  }
+
+  daemonProcess = spawn(binary, ["--foreground"], {
+    detached: false,
+    stdio: "ignore",
+    env: {
+      ...process.env,
+      LID_CLOSE_ALARM_EXTERNAL_UNLOCK: "1",
+      DISPLAY: process.env.DISPLAY ?? ":0",
+      WAYLAND_DISPLAY: process.env.WAYLAND_DISPLAY ?? "",
+    },
+  });
+
+  daemonProcess.on("exit", () => {
+    daemonProcess = null;
+  });
+
+  daemonProcess.on("error", (error) => {
+    daemonProcess = null;
+    console.error("Daemon process error:", error);
+  });
+}
+
+async function startDaemon(): Promise<void> {
+  if (await isDaemonReachable()) {
+    return;
+  }
+
+  if (!daemonProcess) {
+    spawnDaemonProcess();
+  }
+
+  await waitForDaemonReady();
+}
+
+async function ensureDaemonRunning(): Promise<boolean> {
+  try {
+    if (await isDaemonReachable()) {
+      return true;
+    }
+
+    await startDaemon();
+    return true;
+  } catch (error) {
+    console.error("Failed to ensure daemon is running:", error);
+    return false;
+  }
+}
+
+function readAppMetadata(): { version: string; description: string } {
+  try {
+    const pkgPath = path.join(__dirname, "../package.json");
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8")) as { version?: string; description?: string };
+    return {
+      version: pkg.version ?? "0.0.0",
+      description: pkg.description ?? "Trigger alarm when your laptop lid closes",
+    };
+  } catch {
+    return { version: "0.0.0", description: "Trigger alarm when your laptop lid closes" };
+  }
+}
+
+function showAboutDialog(): void {
+  const { version, description } = readAppMetadata();
+
+  void dialog.showMessageBox({
+    type: "info",
+    title: "About Lid Close Alarm",
+    message: "Lid Close Alarm",
+    detail: `${description}\n\nVersion ${version}`,
+    buttons: ["OK"],
+    noLink: true,
+  });
+}
+
+function createApplicationMenu(): void {
+  const isMac = process.platform === "darwin";
+  const { version } = readAppMetadata();
+
+  if (isMac) {
+    app.setAboutPanelOptions({
+      applicationName: "Lid Close Alarm",
+      applicationVersion: version,
+      version,
+      copyright: "MIT License",
+    });
+  }
+
+  const template: Electron.MenuItemConstructorOptions[] = [
+    ...(isMac
+      ? [
+          {
+            label: app.name,
+            submenu: [
+              { role: "about" as const },
+              { type: "separator" as const },
+              { role: "services" as const },
+              { type: "separator" as const },
+              { role: "hide" as const },
+              { role: "hideOthers" as const },
+              { role: "unhide" as const },
+              { type: "separator" as const },
+              { role: "quit" as const },
+            ],
+          },
+        ]
+      : []),
+    {
+      label: "Help",
+      submenu: [
+        {
+          label: "About Lid Close Alarm",
+          click: () => showAboutDialog(),
+        },
+      ],
+    },
+  ];
+
+  if (!isMac) {
+    template.unshift({
+      label: "File",
+      submenu: [{ role: "quit" as const }],
+    });
+  }
+
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: 920,
+    height: 700,
+    minWidth: 760,
+    minHeight: 600,
+    title: "Lid Close Alarm",
+    webPreferences: {
+      preload: path.join(__dirname, "preload.cjs"),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  if (process.env.VITE_DEV_SERVER_URL) {
+    mainWindow.loadURL(process.env.VITE_DEV_SERVER_URL);
+  } else {
+    mainWindow.loadFile(path.join(__dirname, "../dist/index.html"));
+  }
+
+  mainWindow.on("close", (event) => {
+    if (tray) {
+      event.preventDefault();
+      mainWindow?.hide();
+    }
+  });
+}
+
+function createTray() {
+  const icon = nativeImage.createEmpty();
+  tray = new Tray(icon);
+  tray.setToolTip("Lid Close Alarm");
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: "Open Settings", click: () => mainWindow?.show() },
+      { type: "separator" },
+      { label: "Quit", click: () => { tray?.destroy(); tray = null; app.quit(); } },
+    ]),
+  );
+  tray.on("click", () => mainWindow?.show());
+}
+
+function applyUnlockFullscreen(win: BrowserWindow) {
+  const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  const { x, y, width, height } = display.bounds;
+
+  win.setBounds({ x, y, width, height });
+  win.setMenuBarVisibility(false);
+  win.setAlwaysOnTop(true, "screen-saver", 1);
+  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+
+  if (process.platform === "linux") {
+    win.setKiosk(true);
+    return;
+  }
+
+  win.setFullScreen(true);
+}
+
+function showUnlockWindow() {
+  if (unlockOverlayShown && unlockWindow && !unlockWindow.isDestroyed()) {
+    return;
+  }
+
+  if (unlockWindow && !unlockWindow.isDestroyed()) {
+    unlockOverlayShown = true;
+    if (!unlockWindow.isVisible()) {
+      unlockWindow.show();
+    }
+    unlockWindow.focus();
+    return;
+  }
+
+  unlockOverlayShown = true;
+  unlockWindow = new BrowserWindow({
+    show: false,
+    frame: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    closable: false,
+    fullscreenable: true,
+    backgroundColor: "#0c0c12",
+    webPreferences: {
+      preload: path.join(__dirname, "unlock-preload.cjs"),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  unlockWindow.setMenu(null);
+  unlockWindow.loadFile(path.join(__dirname, "unlock.html"));
+  unlockWindow.once("ready-to-show", () => {
+    if (!unlockWindow || unlockWindow.isDestroyed()) {
+      return;
+    }
+    applyUnlockFullscreen(unlockWindow);
+    unlockWindow.show();
+    unlockWindow.focus();
+  });
+  unlockWindow.on("closed", () => {
+    unlockWindow = null;
+    unlockOverlayShown = false;
+  });
+}
+
+function hideUnlockWindow() {
+  if (!unlockOverlayShown && !unlockWindow) {
+    return;
+  }
+
+  unlockOverlayShown = false;
+  const win = unlockWindow;
+  unlockWindow = null;
+
+  if (!win || win.isDestroyed()) {
+    return;
+  }
+
+  try {
+    if (process.platform === "linux") {
+      win.setKiosk(false);
+    }
+    win.setFullScreen(false);
+    win.setAlwaysOnTop(false);
+    win.setClosable(true);
+    win.hide();
+    win.destroy();
+  } catch (error) {
+    console.error("Failed to hide unlock window:", error);
+  }
+}
+
+async function syncUnlockWindowWithDaemon() {
+  try {
+    const status = await daemonFetch<{ alarming: boolean }>("/status", { requireAuth: false });
+    const alarming = Boolean(status?.alarming);
+
+    if (alarming === lastAlarmingState) {
+      return;
+    }
+
+    lastAlarmingState = alarming;
+
+    if (alarming) {
+      if (!suppressUnlockOverlay) {
+        showUnlockWindow();
+      }
+      return;
+    }
+
+    suppressUnlockOverlay = false;
+    hideUnlockWindow();
+  } catch {
+    lastAlarmingState = null;
+    hideUnlockWindow();
+  }
+}
+
+function startAlarmPolling() {
+  if (alarmPollTimer) {
+    return;
+  }
+
+  void syncUnlockWindowWithDaemon();
+  alarmPollTimer = setInterval(() => {
+    void syncUnlockWindowWithDaemon();
+  }, 500);
+}
+
+function stopAlarmPolling() {
+  if (alarmPollTimer) {
+    clearInterval(alarmPollTimer);
+    alarmPollTimer = null;
+  }
+  lastAlarmingState = null;
+  hideUnlockWindow();
+}
+
+function stopDaemon(): Promise<void> {
+  return new Promise((resolve) => {
+    if (!daemonProcess) {
+      resolve();
+      return;
+    }
+
+    daemonProcess.once("exit", () => {
+      daemonProcess = null;
+      resolve();
+    });
+    daemonProcess.kill();
+  });
+}
+
+function runInstallScript(): Promise<string> {
+  const platform = process.platform;
+  let scriptPath = "";
+  if (platform === "linux") {
+    scriptPath = path.resolve(__dirname, "../../install/linux/install.sh");
+  } else if (platform === "darwin") {
+    scriptPath = path.resolve(__dirname, "../../install/macos/install.sh");
+  } else if (platform === "win32") {
+    scriptPath = path.resolve(__dirname, "../../install/windows/install-task.ps1");
+  } else {
+    return Promise.reject(new Error("Unsupported platform"));
+  }
+
+  return new Promise((resolve, reject) => {
+    if (platform === "win32") {
+      execFile("powershell", ["-ExecutionPolicy", "Bypass", "-File", scriptPath, daemonBinaryPath()], (error, stdout, stderr) => {
+        if (error) reject(new Error(stderr || error.message));
+        else resolve(stdout);
+      });
+      return;
+    }
+
+    execFile("bash", [scriptPath, daemonBinaryPath()], (error, stdout, stderr) => {
+      if (error) reject(new Error(stderr || error.message));
+      else resolve(stdout);
+    });
+  });
+}
+
+app.whenReady().then(async () => {
+  createApplicationMenu();
+  createWindow();
+  createTray();
+
+  ipcMain.handle("daemon:start", async () => {
+    await startDaemon();
+    return daemonFetch("/status", { requireAuth: false });
+  });
+
+  ipcMain.handle("daemon:stop", async () => {
+    await stopDaemon();
+    return { ok: true };
+  });
+
+  ipcMain.handle("daemon:status", async () => {
+    try {
+      return await daemonFetch("/status", { requireAuth: false });
+    } catch {
+      return null;
+    }
+  });
+
+  ipcMain.handle("daemon:config:get", async () => {
+    try {
+      if (!(await isDaemonReachable())) {
+        return DEFAULT_PUBLIC_CONFIG;
+      }
+      return await daemonFetch<PublicConfig>("/config");
+    } catch {
+      return DEFAULT_PUBLIC_CONFIG;
+    }
+  });
+
+  ipcMain.handle("daemon:config:put", async (_e, body: unknown) => {
+    await ensureDaemonRunning();
+    return daemonFetch("/config", { method: "PUT", body: JSON.stringify(body) });
+  });
+
+  ipcMain.handle("daemon:password", async (_e, body: unknown) => {
+    await ensureDaemonRunning();
+    return daemonFetch("/password", { method: "POST", body: JSON.stringify(body) });
+  });
+
+  ipcMain.handle("daemon:arm", async () => {
+    await ensureDaemonRunning();
+    return daemonFetch("/arm", { method: "POST" });
+  });
+
+  ipcMain.handle("daemon:disarm", async () => {
+    await ensureDaemonRunning();
+    return daemonFetch("/disarm", { method: "POST" });
+  });
+
+  ipcMain.handle("daemon:disarm-password", async (_e, body: { password: string }) => {
+    await ensureDaemonRunning();
+    try {
+      await daemonFetch("/disarm-password", { method: "POST", body: JSON.stringify(body) });
+      suppressUnlockOverlay = true;
+      lastAlarmingState = null;
+      hideUnlockWindow();
+      void syncUnlockWindowWithDaemon();
+      return { ok: true };
+    } catch (error) {
+      if (error instanceof Error && (error as Error & { status?: number }).status === 401) {
+        throw new Error("Incorrect password");
+      }
+      throw error;
+    }
+  });
+
+  ipcMain.handle("daemon:test-alarm", async () => {
+    await ensureDaemonRunning();
+    return daemonFetch("/test-alarm", { method: "POST" });
+  });
+
+  ipcMain.handle("daemon:simulate-lid-close", async () => {
+    await ensureDaemonRunning();
+    return daemonFetch("/simulate-lid-close", { method: "POST" });
+  });
+
+  ipcMain.handle("daemon:install", async () => runInstallScript());
+  ipcMain.handle("app:paths", () => ({ configDir: configDir(), configPath: configPath(), daemonBinary: daemonBinaryPath() }));
+  ipcMain.handle("app:open-config-dir", () => shell.openPath(configDir()));
+
+  void ensureDaemonRunning();
+  startAlarmPolling();
+});
+
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") app.quit();
+});
+
+app.on("before-quit", () => {
+  stopAlarmPolling();
+  void stopDaemon();
+});

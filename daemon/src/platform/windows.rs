@@ -1,0 +1,211 @@
+use super::{PlatformEvent, LidEvent, SleepInhibitor};
+use anyhow::{Context, Result};
+use std::sync::mpsc;
+use std::thread;
+use std::time::Duration;
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+use windows::Win32::Graphics::Gdi::{EnumDisplayDevicesW, DISPLAY_DEVICEW, DISPLAY_DEVICE_ACTIVE};
+use windows::Win32::System::Power::{
+    RegisterPowerSettingNotification, UnregisterPowerSettingNotification, HPOWERNOTIFY,
+    SetThreadExecutionState, ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED,
+    POWERBROADCAST_SETTING, PBT_POWERSETTINGCHANGE,
+};
+use windows::Win32::System::SystemServices::GUID_LIDSWITCH_STATE_CHANGE;
+use windows::Win32::UI::WindowsAndMessaging::{
+    CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, PostQuitMessage,
+    RegisterClassW, TranslateMessage, HMENU, MSG, WINDOW_EX_STYLE, WINDOW_STYLE, WM_DESTROY,
+    WM_POWERBROADCAST, WNDCLASSW,
+};
+
+pub async fn current_lid_closed() -> Option<bool> {
+    Some(false)
+}
+
+pub async fn current_is_docked() -> Option<bool> {
+    Some(query_is_docked())
+}
+
+pub fn spawn_lid_monitor(tx: mpsc::Sender<PlatformEvent>, initial: bool) {
+    thread::spawn(move || {
+        let (sync_tx, sync_rx) = mpsc::channel();
+        thread::spawn(move || {
+            if let Err(error) = run_power_message_loop(sync_tx) {
+                tracing::error!("Windows lid monitor failed: {error:#}");
+            }
+        });
+
+        let mut last_closed = initial;
+        loop {
+            if let Ok(closed) = sync_rx.recv() {
+                if closed != last_closed {
+                    last_closed = closed;
+                    let event = if closed {
+                        LidEvent::Closed
+                    } else {
+                        LidEvent::Opened
+                    };
+                    let _ = tx.send(PlatformEvent::Lid(event));
+                }
+            }
+        }
+    });
+}
+
+pub fn spawn_docked_monitor(tx: mpsc::Sender<PlatformEvent>, initial: bool) {
+    thread::spawn(move || {
+        let mut last = initial;
+        loop {
+            let docked = query_is_docked();
+            if docked != last {
+                last = docked;
+                let _ = tx.send(PlatformEvent::Docked(docked));
+            }
+            thread::sleep(Duration::from_millis(1000));
+        }
+    });
+}
+
+fn query_is_docked() -> bool {
+    let mut device = DISPLAY_DEVICEW {
+        cb: std::mem::size_of::<DISPLAY_DEVICEW>() as u32,
+        ..Default::default()
+    };
+
+    let mut active_external = 0u32;
+    let mut index = 0u32;
+
+    loop {
+        let ok = unsafe { EnumDisplayDevicesW(None, index, &mut device, Default::default()) };
+        if !ok.as_bool() {
+            break;
+        }
+        index += 1;
+
+        let name = String::from_utf16_lossy(
+            &device
+                .DeviceName
+                .iter()
+                .take_while(|&&c| c != 0)
+                .copied()
+                .collect::<Vec<_>>(),
+        );
+
+        let is_active = device.StateFlags & DISPLAY_DEVICE_ACTIVE.0 != 0;
+        let is_internal = name.contains("Integrated") || name.contains("internal");
+        if is_active && !is_internal {
+            active_external += 1;
+        }
+    }
+
+    active_external > 0
+}
+
+fn run_power_message_loop(tx: mpsc::Sender<bool>) -> Result<()> {
+    unsafe {
+        let class_name: Vec<u16> = "LidCloseAlarmHidden\0".encode_utf16().collect();
+        let wc = WNDCLASSW {
+            lpfnWndProc: Some(window_proc),
+            lpszClassName: windows::core::PCWSTR(class_name.as_ptr()),
+            ..Default::default()
+        };
+        RegisterClassW(&wc).ok().context("RegisterClassW failed")?;
+
+        let hwnd = CreateWindowExW(
+            WINDOW_EX_STYLE::default(),
+            windows::core::PCWSTR(class_name.as_ptr()),
+            windows::core::PCWSTR(class_name.as_ptr()),
+            WINDOW_STYLE(0),
+            0,
+            0,
+            0,
+            0,
+            Some(HWND::default()),
+            HMENU::default(),
+            None,
+            None,
+        )?;
+
+        let notify = RegisterPowerSettingNotification(
+            hwnd,
+            &GUID_LIDSWITCH_STATE_CHANGE,
+            windows::Win32::System::Power::DEVICE_NOTIFY_WINDOW_HANDLE,
+        )
+        .context("RegisterPowerSettingNotification failed")?;
+
+        let state_ptr = Box::into_raw(Box::new(PowerWindowState { tx, notify }));
+        windows::Win32::UI::WindowsAndMessaging::SetWindowLongPtrW(
+            hwnd,
+            windows::Win32::UI::WindowsAndMessaging::GWLP_USERDATA,
+            state_ptr as isize,
+        );
+
+        let mut msg = MSG::default();
+        while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+
+        let _ = Box::from_raw(state_ptr);
+    }
+
+    Ok(())
+}
+
+struct PowerWindowState {
+    tx: mpsc::Sender<bool>,
+    notify: HPOWERNOTIFY,
+}
+
+unsafe extern "system" fn window_proc(
+    hwnd: HWND,
+    msg: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    match msg {
+        WM_POWERBROADCAST => {
+            if wparam.0 as u32 == PBT_POWERSETTINGCHANGE {
+                let state = windows::Win32::UI::WindowsAndMessaging::GetWindowLongPtrW(
+                    hwnd,
+                    windows::Win32::UI::WindowsAndMessaging::GWLP_USERDATA,
+                ) as *mut PowerWindowState;
+                if !state.is_null() {
+                    let setting = *(lparam.0 as *const POWERBROADCAST_SETTING);
+                    if setting.PowerSetting == GUID_LIDSWITCH_STATE_CHANGE {
+                        let closed = setting.Data[0] == 0;
+                        let _ = unsafe { (*state).tx.send(closed) };
+                    }
+                }
+            }
+            LRESULT(1)
+        }
+        WM_DESTROY => {
+            let state = windows::Win32::UI::WindowsAndMessaging::GetWindowLongPtrW(
+                hwnd,
+                windows::Win32::UI::WindowsAndMessaging::GWLP_USERDATA,
+            ) as *mut PowerWindowState;
+            if !state.is_null() {
+                let _ = UnregisterPowerSettingNotification((*state).notify);
+            }
+            PostQuitMessage(0);
+            LRESULT(0)
+        }
+        _ => unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) },
+    }
+}
+
+pub fn acquire_sleep_inhibitor() -> Result<SleepInhibitor> {
+    unsafe {
+        SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED);
+    }
+    Ok(SleepInhibitor { active: true })
+}
+
+pub fn release_sleep_inhibitor(inhibitor: &mut SleepInhibitor) {
+    if inhibitor.active {
+        unsafe {
+            SetThreadExecutionState(ES_CONTINUOUS);
+        }
+        inhibitor.active = false;
+    }
+}

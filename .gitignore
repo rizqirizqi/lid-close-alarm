@@ -1,0 +1,22 @@
+# Rust
+daemon/target/
+app/resources/daemon/
+
+# Node
+node_modules/
+app/node_modules/
+.turbo/
+app/dist/
+app/dist-electron/
+app/release/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+
+# Logs
+*.log

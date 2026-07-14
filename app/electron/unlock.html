@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Disarm Alarm</title>
+    <style>
+      * { box-sizing: border-box; }
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+      }
+      body {
+        position: fixed;
+        inset: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #0c0c12;
+        color: #fff;
+        font-family: Inter, system-ui, sans-serif;
+      }
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        background: #0c0c12;
+      }
+      .card {
+        position: relative;
+        z-index: 1;
+        width: min(420px, 92vw);
+        padding: 2rem;
+        text-align: center;
+      }
+      h1 { margin: 0 0 0.5rem; font-size: 2rem; }
+      p { color: #9ca3af; margin: 0 0 1.5rem; }
+      input, button {
+        width: 100%;
+        padding: 0.9rem 1rem;
+        font-size: 1rem;
+        border-radius: 0.6rem;
+        border: 1px solid #334155;
+      }
+      input {
+        background: #111827;
+        color: #fff;
+        margin-bottom: 1rem;
+      }
+      button {
+        background: #4f46e5;
+        color: #fff;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button:hover { background: #4338ca; }
+      #error {
+        color: #f87171;
+        min-height: 1.25rem;
+        margin-top: 0.75rem;
+        font-size: 0.9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="backdrop" aria-hidden="true"></div>
+    <div class="card">
+      <h1>Lid Close Alarm</h1>
+      <p>Enter your password to disarm</p>
+      <form id="form">
+        <input id="password" type="password" placeholder="Password" autofocus aria-label="Password" />
+        <button type="submit">Disarm</button>
+      </form>
+      <div id="error" role="alert"></div>
+    </div>
+    <script>
+      const form = document.getElementById("form");
+      const password = document.getElementById("password");
+      const error = document.getElementById("error");
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        error.textContent = "";
+        try {
+          await window.unlock.submitPassword(password.value);
+        } catch (err) {
+          error.textContent = err?.message || "Incorrect password";
+          password.value = "";
+          password.focus();
+        }
+      });
+    </script>
+  </body>
+</html>

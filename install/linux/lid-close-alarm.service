@@ -1,0 +1,13 @@
+[Unit]
+Description=Lid Close Alarm Daemon
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/lid-close-alarm-daemon --foreground
+Restart=on-failure
+RestartSec=3
+Environment=DISPLAY=:0
+
+[Install]
+WantedBy=default.target

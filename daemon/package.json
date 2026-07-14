@@ -1,0 +1,10 @@
+{
+  "name": "@lid-close-alarm/daemon",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "cargo build --release && node ./scripts/stage.mjs",
+    "test": "cargo test",
+    "stage": "node ./scripts/stage.mjs"
+  }
+}
