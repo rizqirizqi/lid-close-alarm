@@ -21,6 +21,15 @@ if (!fs.existsSync(builtBinary)) {
 }
 
 fs.mkdirSync(outDir, { recursive: true });
+// Unlink first so staging still works when a previous daemon process still has the
+// destination binary mapped (Linux ETXTBSY on overwrite).
+try {
+  fs.unlinkSync(destBinary);
+} catch (error) {
+  if (error && typeof error === "object" && "code" in error && error.code !== "ENOENT") {
+    throw error;
+  }
+}
 fs.copyFileSync(builtBinary, destBinary);
 if (process.platform !== "win32") {
   fs.chmodSync(destBinary, 0o755);

@@ -74,6 +74,10 @@ function portFilePath(): string {
   return path.join(configDir(), "daemon.port");
 }
 
+function pidFilePath(): string {
+  return path.join(configDir(), "daemon.pid");
+}
+
 function readConfigFile(): AppConfigFile {
   try {
     const raw = fs.readFileSync(configPath(), "utf8");
@@ -125,8 +129,28 @@ function daemonBinaryPath(): string {
   return candidates[0];
 }
 
+function linuxResetScriptPath(): string {
+  return path.resolve(__dirname, "../../install/linux/reset-security.sh");
+}
+
+function macosResetScriptPath(): string {
+  return path.resolve(__dirname, "../../install/macos/reset-security.sh");
+}
+
+function windowsResetScriptPath(): string {
+  return path.resolve(__dirname, "../../install/windows/reset-security.ps1");
+}
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function escapeForAppleScript(value: string): string {
+  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+}
+
+function escapeForPowerShellSingleQuote(value: string): string {
+  return value.replace(/'/g, "''");
 }
 
 function connectionError(error: unknown): boolean {
@@ -214,6 +238,17 @@ async function waitForDaemonReady(): Promise<void> {
   throw new Error("Daemon failed to start. Check daemon.log in the config folder.");
 }
 
+async function waitForDaemonStopped(timeoutMs = 5_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+
+  while (Date.now() < deadline) {
+    if (!(await isDaemonReachable())) {
+      return;
+    }
+    await sleep(200);
+  }
+}
+
 function spawnDaemonProcess(): void {
   const binary = daemonBinaryPath();
   if (!fs.existsSync(binary)) {
@@ -264,6 +299,16 @@ async function ensureDaemonRunning(): Promise<boolean> {
   } catch (error) {
     console.error("Failed to ensure daemon is running:", error);
     return false;
+  }
+}
+
+function readDaemonPid(): number | null {
+  try {
+    const value = fs.readFileSync(pidFilePath(), "utf8").trim();
+    const pid = Number.parseInt(value, 10);
+    return Number.isNaN(pid) || pid <= 0 ? null : pid;
+  } catch {
+    return null;
   }
 }
 
@@ -543,6 +588,89 @@ function stopDaemon(): Promise<void> {
   });
 }
 
+async function stopKnownDaemonProcesses(): Promise<void> {
+  await stopDaemon();
+
+  const pid = readDaemonPid();
+  if (!pid) {
+    await waitForDaemonStopped();
+    return;
+  }
+
+  try {
+    process.kill(pid);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (!message.includes("ESRCH")) {
+      throw error;
+    }
+  }
+
+  await waitForDaemonStopped();
+}
+
+function runCommand(command: string, args: string[]): Promise<string> {
+  return new Promise((resolve, reject) => {
+    execFile(command, args, (error, stdout, stderr) => {
+      if (error) {
+        reject(new Error(stderr || error.message));
+        return;
+      }
+
+      resolve(stdout.trim());
+    });
+  });
+}
+
+async function runAdminReset(): Promise<string> {
+  const targetConfigPath = configPath();
+
+  if (process.platform === "linux") {
+    const scriptPath = linuxResetScriptPath();
+    if (!fs.existsSync(scriptPath)) {
+      throw new Error(`Reset script not found at ${scriptPath}`);
+    }
+
+    return runCommand("pkexec", [scriptPath, targetConfigPath]);
+  }
+
+  if (process.platform === "darwin") {
+    const scriptPath = macosResetScriptPath();
+    if (!fs.existsSync(scriptPath)) {
+      throw new Error(`Reset script not found at ${scriptPath}`);
+    }
+
+    const shellCommand = `"${escapeForAppleScript(scriptPath)}" "${escapeForAppleScript(targetConfigPath)}"`;
+    const appleScript = `do shell script "${shellCommand}" with administrator privileges`;
+    return runCommand("osascript", ["-e", appleScript]);
+  }
+
+  if (process.platform === "win32") {
+    const scriptPath = windowsResetScriptPath();
+    if (!fs.existsSync(scriptPath)) {
+      throw new Error(`Reset script not found at ${scriptPath}`);
+    }
+
+    const escapedScriptPath = escapeForPowerShellSingleQuote(scriptPath);
+    const escapedConfigPath = escapeForPowerShellSingleQuote(targetConfigPath);
+    const command = [
+      "$process = Start-Process powershell",
+      "-Verb RunAs",
+      "-PassThru",
+      "-Wait",
+      `-ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File','${escapedScriptPath}','${escapedConfigPath}')`,
+      ";",
+      "if ($process.ExitCode -ne 0) { exit $process.ExitCode }",
+      ";",
+      "Write-Output 'Password reset complete. Protection has been turned off.'",
+    ].join(" ");
+
+    return runCommand("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", command]);
+  }
+
+  throw new Error("Unsupported platform");
+}
+
 function runInstallScript(): Promise<string> {
   const platform = process.platform;
   let scriptPath = "";
@@ -643,6 +771,23 @@ app.whenReady().then(async () => {
     }
   });
 
+  ipcMain.handle("daemon:disable-protection", async (_e, body: { password: string }) => {
+    await ensureDaemonRunning();
+    try {
+      await daemonFetch("/disable-protection", { method: "POST", body: JSON.stringify(body) });
+      suppressUnlockOverlay = true;
+      lastAlarmingState = null;
+      hideUnlockWindow();
+      void syncUnlockWindowWithDaemon();
+      return { ok: true };
+    } catch (error) {
+      if (error instanceof Error && (error as Error & { status?: number }).status === 401) {
+        throw new Error("Incorrect password");
+      }
+      throw error;
+    }
+  });
+
   ipcMain.handle("daemon:test-alarm", async () => {
     await ensureDaemonRunning();
     return daemonFetch("/test-alarm", { method: "POST" });
@@ -651,6 +796,24 @@ app.whenReady().then(async () => {
   ipcMain.handle("daemon:simulate-lid-close", async () => {
     await ensureDaemonRunning();
     return daemonFetch("/simulate-lid-close", { method: "POST" });
+  });
+
+  ipcMain.handle("daemon:reset-password-admin", async () => {
+    try {
+      await stopKnownDaemonProcesses();
+      const message = await runAdminReset();
+      await startDaemon();
+      return message || "Password reset complete. Protection has been turned off.";
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (message.toLowerCase().includes("user canceled")) {
+        throw new Error("Admin reset was canceled");
+      }
+      if (message.toLowerCase().includes("the operation was canceled")) {
+        throw new Error("Admin reset was canceled");
+      }
+      throw error;
+    }
   });
 
   ipcMain.handle("daemon:install", async () => runInstallScript());

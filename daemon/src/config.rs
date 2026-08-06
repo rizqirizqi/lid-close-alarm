@@ -169,6 +169,12 @@ impl AppConfig {
         Ok(())
     }
 
+    #[allow(dead_code)]
+    pub fn reset_security_state(&mut self) {
+        self.password_hash = None;
+        self.enabled = false;
+    }
+
     pub fn verify_password(&self, password: &str) -> bool {
         let Some(hash) = &self.password_hash else {
             return false;

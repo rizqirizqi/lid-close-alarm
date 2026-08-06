@@ -25,8 +25,11 @@ export interface LidAlarmApi {
   setPassword: (body: { current_password?: string; new_password: string }) => Promise<void>;
   arm: () => Promise<void>;
   disarm: () => Promise<void>;
+  disarmWithPassword: (body: { password: string }) => Promise<{ ok: boolean }>;
+  disableProtection: (body: { password: string }) => Promise<{ ok: boolean }>;
   testAlarm: () => Promise<void>;
   simulateLidClose: () => Promise<void>;
+  resetPasswordWithAdmin: () => Promise<string>;
   installService: () => Promise<string>;
   getPaths: () => Promise<{ configDir: string; configPath: string; daemonBinary: string }>;
   openConfigDir: () => Promise<string>;

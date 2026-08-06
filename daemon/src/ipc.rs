@@ -98,6 +98,7 @@ pub async fn start_server(ctx: AppContext, port: u16) -> Result<()> {
         .route("/arm", post(arm))
         .route("/disarm", post(disarm))
         .route("/disarm-password", post(disarm_with_password))
+        .route("/disable-protection", post(disable_protection))
         .route("/test-alarm", post(test_alarm))
         .route("/simulate-lid-close", post(simulate_lid_close))
         .layer(axum::middleware::from_fn_with_state(
@@ -212,6 +213,25 @@ async fn disarm_with_password(
 
     ctx.events
         .send(DaemonEvent::StopAlarm { from_password: true })
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    Ok(StatusCode::OK)
+}
+
+async fn disable_protection(
+    State(ctx): State<AppContext>,
+    Json(body): Json<DisarmPasswordRequest>,
+) -> Result<StatusCode, StatusCode> {
+    {
+        let mut config = ctx.config.write();
+        if !config.verify_password(&body.password) {
+            return Err(StatusCode::UNAUTHORIZED);
+        }
+        config.enabled = false;
+        config.save().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    }
+
+    ctx.events
+        .send(DaemonEvent::Disarm)
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     Ok(StatusCode::OK)
 }

@@ -9,6 +9,18 @@ function isArmedState(state: DaemonStatus["state"] | undefined): boolean {
   return state === "armed" || state === "cooldown" || state === "alarming";
 }
 
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (!(error instanceof Error)) {
+    return fallback;
+  }
+
+  if (error.message.includes("Incorrect password")) {
+    return "Incorrect password";
+  }
+
+  return error.message || fallback;
+}
+
 export default function App() {
   const [tab, setTab] = useState<Tab>("dashboard");
   const [status, setStatus] = useState<DaemonStatus | null>(null);
@@ -20,10 +32,14 @@ export default function App() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [disarmPassword, setDisarmPassword] = useState("");
+  const [isDisarmConfirming, setIsDisarmConfirming] = useState(false);
+  const [isResetConfirming, setIsResetConfirming] = useState(false);
+  const [isResetBusy, setIsResetBusy] = useState(false);
 
   const [electronReady, setElectronReady] = useState(isElectronApp());
 
-  const isArmed = isArmedState(status?.state);
+  const isArmed = Boolean(config?.enabled) && isArmedState(status?.state);
 
   const refresh = useCallback(async () => {
     if (!isElectronApp()) {
@@ -44,7 +60,7 @@ export default function App() {
       setError(null);
     } catch (err) {
       setStatus(null);
-      setError(err instanceof Error ? err.message : "Failed to connect to daemon");
+      setError(getErrorMessage(err, "Failed to connect to daemon"));
     }
   }, []);
 
@@ -68,9 +84,8 @@ export default function App() {
       const api = getLidAlarmApi();
 
       if (isArmed) {
-        await api.disarm();
-        await api.updateConfig({ enabled: false });
-        setMessage("Protection turned off");
+        setIsDisarmConfirming(true);
+        setMessage(null);
       } else {
         await api.startDaemon();
         await api.arm();
@@ -80,7 +95,31 @@ export default function App() {
 
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update protection");
+      setError(getErrorMessage(err, "Failed to update protection"));
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleDisarmProtection() {
+    if (!disarmPassword) {
+      setError("Enter your password to turn off protection");
+      return;
+    }
+
+    setIsBusy(true);
+    setError(null);
+    setMessage(null);
+
+    try {
+      const api = getLidAlarmApi();
+      await api.disableProtection({ password: disarmPassword });
+      setDisarmPassword("");
+      setIsDisarmConfirming(false);
+      setMessage("Protection turned off");
+      await refresh();
+    } catch (err) {
+      setError(getErrorMessage(err, "Failed to turn off protection"));
     } finally {
       setIsBusy(false);
     }
@@ -113,6 +152,26 @@ export default function App() {
     setConfirmPassword("");
     setMessage("Password updated");
     await refresh();
+  }
+
+  async function handleAdminPasswordReset() {
+    setIsResetBusy(true);
+    setError(null);
+    setMessage(null);
+
+    try {
+      await getLidAlarmApi().resetPasswordWithAdmin();
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setIsResetConfirming(false);
+      setMessage("Password reset complete. Protection is now turned off until you set a new password.");
+      await refresh();
+    } catch (err) {
+      setError(getErrorMessage(err, "Failed to reset password"));
+    } finally {
+      setIsResetBusy(false);
+    }
   }
 
   const tabs: { id: Tab; label: string }[] = [
@@ -170,6 +229,42 @@ export default function App() {
           )}
           {error && <div className="mb-4 rounded-lg border border-red-500/40 bg-red-950/40 px-4 py-3 text-sm text-red-200">{error}</div>}
           {message && <div className="mb-4 rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-4 py-3 text-sm text-emerald-200">{message}</div>}
+          {isDisarmConfirming && (
+            <div className="mb-4 max-w-lg rounded-xl border border-slate-700 bg-slate-900/80 p-4">
+              <h2 className="text-lg font-semibold">Turn Off Protection</h2>
+              <p className="mt-2 text-sm text-slate-300">Enter your password to turn off protection and disarm the alarm flow safely.</p>
+              <input
+                type="password"
+                value={disarmPassword}
+                onChange={(e) => setDisarmPassword(e.target.value)}
+                placeholder="Password"
+                className="mt-4 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
+                aria-label="Password to turn off protection"
+              />
+              <div className="mt-4 flex flex-wrap gap-3">
+                <button
+                  onClick={handleDisarmProtection}
+                  disabled={isBusy}
+                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
+                  aria-label="Confirm password and turn off protection"
+                >
+                  {isBusy ? "Verifying..." : "Turn Off Protection"}
+                </button>
+                <button
+                  onClick={() => {
+                    setDisarmPassword("");
+                    setIsDisarmConfirming(false);
+                    setError(null);
+                  }}
+                  disabled={isBusy}
+                  className="rounded-lg bg-slate-800 px-4 py-2 text-sm hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  aria-label="Cancel turning off protection"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
 
           {tab === "dashboard" && (
             <section className="space-y-6">
@@ -238,6 +333,51 @@ export default function App() {
               <button onClick={handleSetPassword} className="rounded-lg bg-indigo-600 px-4 py-2 hover:bg-indigo-500" aria-label="Save password">
                 Save Password
               </button>
+
+              {config?.password_is_set && (
+                <div className="rounded-xl border border-amber-500/30 bg-amber-950/20 p-4">
+                  <h3 className="text-sm font-semibold text-amber-100">Forgot password?</h3>
+                  <p className="mt-2 text-sm text-amber-100/80">
+                    You can do a destructive reset with sudo/admin approval. This clears the saved password and turns protection off until
+                    you set a new password.
+                  </p>
+
+                  {!isResetConfirming ? (
+                    <button
+                      onClick={() => setIsResetConfirming(true)}
+                      className="mt-4 rounded-lg border border-amber-400/40 px-4 py-2 text-sm text-amber-100 hover:bg-amber-500/10"
+                      aria-label="Start admin password reset"
+                    >
+                      Reset With Admin Approval
+                    </button>
+                  ) : (
+                    <div className="mt-4 space-y-3">
+                      <p className="text-sm text-amber-50">
+                        Confirm this only if you no longer know the current password. Your operating system will ask for administrator
+                        approval before the reset proceeds.
+                      </p>
+                      <div className="flex flex-wrap gap-3">
+                        <button
+                          onClick={handleAdminPasswordReset}
+                          disabled={isResetBusy}
+                          className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-60"
+                          aria-label="Confirm destructive admin password reset"
+                        >
+                          {isResetBusy ? "Waiting for Admin Approval..." : "Confirm Destructive Reset"}
+                        </button>
+                        <button
+                          onClick={() => setIsResetConfirming(false)}
+                          disabled={isResetBusy}
+                          className="rounded-lg bg-slate-800 px-4 py-2 text-sm hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+                          aria-label="Cancel admin password reset"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </section>
           )}
 
@@ -268,7 +408,7 @@ export default function App() {
                     const output = await getLidAlarmApi().installService();
                     setMessage(output || "Service installed");
                   } catch (err) {
-                    setError(err instanceof Error ? err.message : "Install failed");
+                    setError(getErrorMessage(err, "Install failed"));
                   }
                 }}
                 className="rounded-lg bg-indigo-600 px-4 py-2 hover:bg-indigo-500"
