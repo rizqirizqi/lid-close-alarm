@@ -247,7 +247,7 @@ function PricingTeaser() {
           The core stays MIT and free forever. Official Builds are a lifetime{" "}
           <strong className="font-medium text-brand-text">$14.99 USD</strong>{" "}
           purchase via Polar — pay once, keep your download link, and unlock
-          installers after fulfillment.
+          installers after fulfillment. Buying also supports this project.
         </p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <a

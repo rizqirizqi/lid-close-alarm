@@ -18,7 +18,8 @@ export default function Page() {
           <p className="mt-5 max-w-2xl text-lg text-white/65">
             Community is free forever under MIT. Official Builds are a lifetime
             USD purchase via Polar — pay once, keep your private download link,
-            and get installers after fulfillment.
+            and get installers after fulfillment. Purchases also help support
+            this project.
           </p>
         </div>
       </section>

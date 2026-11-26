@@ -38,7 +38,7 @@ export const PLANS = [
     price: OFFICIAL_BUILDS_PRICE_LABEL,
     cadence: "lifetime",
     blurb:
-      "Signed installers so you skip compiling Rust + Electron. Pay once — lifetime access to your download link.",
+      "Signed installers so you skip compiling Rust + Electron. Pay once — lifetime access to your download link. Buying also funds ongoing development of this open-source project.",
     cta: "Buy Official Builds",
     href: DOWNLOAD_URL,
     featured: true,
@@ -47,6 +47,7 @@ export const PLANS = [
       "Signed Linux / Windows / macOS installers",
       "Lifetime license — no subscription",
       "Updates through the 1.x line",
+      "Supports continued open-source development",
       "Priority installer support",
     ],
   },
