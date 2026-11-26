@@ -1,0 +1,35 @@
+{
+  "name": "lid-close-alarm",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "npm@11.6.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "webstorio dev",
+    "status": "webstorio status",
+    "update": "webstorio update",
+    "push": "webstorio push",
+    "deploy": "webstorio push --publish",
+    "lint": "prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.1.0",
+    "@commitlint/config-conventional": "^21.1.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@webstorio/cli": "latest",
+    "husky": "^9.1.7",
+    "lucide-react": "^0.575.0",
+    "prettier": "^3.7.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^5.9.0"
+  }
+}

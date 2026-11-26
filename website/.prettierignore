@@ -1,0 +1,28 @@
+# Dependencies
+node_modules
+
+# Webstorio
+.webstorio
+
+# Build artifacts
+build
+coverage
+dist
+.cache
+.tmp
+
+# Environment
+.env
+
+# Logs
+*.log
+
+# Editor / OS
+.vscode
+.idea
+.DS_Store
+
+# Package manager artifacts
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
