@@ -111,6 +111,15 @@ export default function Header() {
                   </a>
                 </li>
               ))}
+              <li>
+                <a
+                  href={DOWNLOAD_URL}
+                  onClick={handleCloseMenu}
+                  className={`mt-1 flex min-h-11 items-center justify-center rounded-md bg-brand-primary px-3 text-sm font-medium text-brand-bg no-underline hover:opacity-90 ${FOCUS}`}
+                >
+                  Download
+                </a>
+              </li>
             </ul>
           </nav>
         )}

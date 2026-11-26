@@ -11,7 +11,6 @@ export const NAV_ITEMS = [
   { href: "/#how", label: "How it works" },
   { href: "/#why", label: "Why us" },
   { href: "/pricing", label: "Pricing" },
-  { href: DOWNLOAD_URL, label: "Download" },
   { href: GITHUB_URL, label: "GitHub" },
 ] as const;
 
