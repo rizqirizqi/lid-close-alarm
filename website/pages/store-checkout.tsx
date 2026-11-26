@@ -1,10 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Check } from "lucide-react";
 import { BrandFonts, FOCUS } from "../components/brand-fonts";
 import {
   absoluteDownloadReturnUrl,
   CHECKOUT_URL,
   downloadUrlWithToken,
+  OFFICIAL_BUILDS_PRICE_LABEL,
   OFFICIAL_BUILDS_SLUG,
+  PLANS,
 } from "../components/site";
 import {
   ensureOfficialBuildsInCart,
@@ -14,6 +17,8 @@ import {
   type CartItem,
   type StoreProduct,
 } from "../components/webstorio";
+
+const OFFICIAL_PLAN = PLANS.find((plan) => plan.id === "official") ?? PLANS[1];
 
 export default function StoreCheckoutPage() {
   const [items, setItems] = useState<CartItem[]>([]);
@@ -141,17 +146,31 @@ export default function StoreCheckoutPage() {
       <BrandFonts />
 
       <section className="border-b border-white/10">
-        <div className="mx-auto max-w-xl px-4 pt-16 pb-12 sm:px-6 lg:pt-20">
+        <div className="mx-auto max-w-3xl px-4 pt-16 pb-12 sm:px-6 lg:pt-20">
           <p className="font-brand-primary text-sm tracking-[0.08em] text-brand-primary uppercase">
             Checkout
           </p>
           <h1 className="mt-4 font-brand-primary text-4xl font-semibold tracking-[-0.04em]">
             Official Builds
           </h1>
-          <p className="mt-4 text-white/60">
-            One-time purchase. After Polar payment you return to the download
-            page with your private order link.
+          <p className="mt-4 max-w-2xl text-white/60">{OFFICIAL_PLAN.blurb}</p>
+          <p className="mt-4 font-brand-primary text-3xl font-semibold tracking-[-0.03em]">
+            {OFFICIAL_BUILDS_PRICE_LABEL}
+            <span className="ml-2 text-sm font-normal tracking-normal text-white/50">
+              {OFFICIAL_PLAN.cadence}
+            </span>
           </p>
+          <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+            {OFFICIAL_PLAN.points.map((point) => (
+              <li key={point} className="flex gap-2 text-sm text-white/75">
+                <Check
+                  className="mt-0.5 size-4 shrink-0 text-brand-secondary"
+                  aria-hidden="true"
+                />
+                <span>{point}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
