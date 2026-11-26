@@ -1,154 +1,109 @@
 # Lid Close Alarm
 
-Cross-platform laptop lid-close security alarm. When your lid closes, a looping alarm starts and continues until you enter your password. Opening the lid does **not** disarm the alarm.
+**Lid closes. Alarm stays on. Password unlocks.**
 
-## Architecture
+A loud laptop deterrent for cafés, libraries, and shared desks. When the lid closes, a looping alarm starts and keeps going until **you** enter your password. Opening the lid does **not** disarm it.
 
-Monorepo managed with [Turborepo](https://turbo.build/) and npm workspaces:
+![Demo: arm → alarm → unlock](docs/assets/demo.gif)
 
-- **`daemon/`** (`@lid-close-alarm/daemon`) — Rust background process: lid detection, alarm audio, sleep inhibition, native fullscreen password UI, localhost IPC API
-- **`app/`** (`@lid-close-alarm/app`) — Electron settings UI only (dashboard, password, sound, behavior, service install). No Electron for monitoring or alarm playback.
+Open source · Runs locally · Linux, Windows, and macOS · No account required
+
+## Why this exists
+
+Most “laptop alarm” apps are Mac-only, go quiet once the lid is shut, or stop when someone wakes the machine. Lid Close Alarm is built for the grab that closes the lid — and for people who want the same tool on **Linux** as on Windows and Mac.
+
+## Who it’s for
+
+- You leave an open laptop while you order coffee or stretch your legs
+- You want a **local** deterrent (no cloud, no account)
+- You care about Linux, or you use more than one OS
+
+## What makes it different
+
+1. **Alarm continues with the lid closed** — sleep is inhibited while alarming; opening the lid does not stop it  
+2. **Password-gated disarm** — fullscreen unlock UI; Argon2id hash stored only on your machine  
+3. **True cross-platform** — Linux, Windows, and macOS from one project  
+
+## Screenshots
+
+| Protected | Alarming | Unlock |
+| --- | --- | --- |
+| ![Protected dashboard](docs/assets/dashboard-protected.jpg) | ![Alarming dashboard](docs/assets/dashboard-alarming.jpg) | ![Password unlock overlay](docs/assets/unlock-overlay.jpg) |
 
 ## Features
 
-- Linux, Windows, and macOS support
-- Password-gated disarm (Argon2id hash stored locally)
-- Configurable: enable/disable, custom sound, skip when docked (default on). Alarm always plays at 100% volume.
-- Platform lid detection:
-  - **Linux:** D-Bus UPower polling, evdev `SW_LID`, ACPI sysfs fallback
-  - **Windows:** `GUID_LIDSWITCH_STATE_CHANGE` power notifications
-  - **macOS:** `AppleClamshellState` polling via `ioreg`
-- Alarm audio via system players (`paplay`/`pw-play`/`aplay`/`afplay`/PowerShell)
-- Install scripts for systemd user service, launchd, and Windows Task Scheduler
+- Arm / disarm protection from a simple settings app
+- Looping full-volume alarm on lid close
+- Skip when docked / clamshell with an external display (default on)
+- Autostart via systemd, launchd, or Windows Task Scheduler
+- Optional custom alarm sound
+- Localhost IPC API for status and control
 
-## Quick start (development)
+## Quick start
 
-From the **repository root**:
+### Use a packaged build
 
 ```bash
 npm install
-```
-
-### Build everything
-
-```bash
-npm run build
-```
-
-This builds the Rust daemon, stages it into the Electron app, and compiles the UI.
-
-### Run the settings app (development)
-
-```bash
-npm run dev
-```
-
-Do **not** run Vite alone (`npm run dev` inside `app/`) — use the root `npm run dev` so Electron starts with the `window.lidAlarm` bridge.
-
-### Package installers
-
-```bash
 npm run package
 ```
 
-Installers are written to `app/release/`.
+Installers land in `app/release/` (AppImage/deb, dmg, NSIS).
 
-### Other commands
-
-| Command                | Description                                                 |
-| ---------------------- | ----------------------------------------------------------- |
-| `npm run build:daemon` | Build and stage only the Rust daemon                        |
-| `npm run build:app`    | Build only the Electron app (daemon must already be staged) |
-| `npm run test`         | Run daemon tests                                            |
-| `npm run release`      | Alias for `npm run package`                                 |
-
-### Manual daemon run (optional)
+### Develop from source
 
 ```bash
-cd daemon
-cargo run --release -- --foreground
+npm install
+npm run build
+npm run dev
 ```
 
-Test without closing the lid:
+Then: set a password under **Security** → **Turn On** on the Dashboard → close the lid (or use **Simulate Lid Close**).
 
-```bash
-cargo run --release -- --foreground --simulate-lid-close
-```
-
-On Linux you may need build dependencies:
-
-```bash
-# Debian/Ubuntu
-sudo apt install build-essential pkg-config
-```
+Full build, IPC, and service docs: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
 
 ## First-time setup
 
-1. Start the daemon (manually or via Service tab)
-2. Open **Security** and set a password (required before arming)
-3. Open **Dashboard** and click **Arm**
-4. Close the laptop lid — alarm loops until password is entered on the fullscreen unlock overlay
+1. Start the daemon (manually or via the **Service** tab)
+2. Open **Security** and set a password
+3. Open **Dashboard** and turn protection **On**
+4. Close the lid — the alarm loops until you enter the password on the unlock overlay
 
 ## Power settings (important)
 
-If your OS suspends immediately when the lid closes, the alarm may stop before you hear it. While alarming, the daemon inhibits sleep, but aggressive power policies can still interfere.
+If the OS suspends immediately on lid close, sound may cut out. While alarming, the daemon inhibits sleep, but aggressive power policies can still win.
 
-Recommended lid-close actions:
+| OS | Recommended lid-close action |
+| --- | --- |
+| Linux (GNOME/KDE) | **Do nothing** (or suspend with delay) |
+| Windows | **Do nothing** (battery and plugged in) |
+| macOS | Prevent sleep where possible; `pmset` if needed |
 
-| OS                | Setting                                                                                                                      |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Linux (GNOME/KDE) | Settings → Power → When lid closed → **Do nothing** (or suspend with delay)                                                  |
-| Windows           | Control Panel → Power → Choose what closing lid does → **Do nothing** (on battery & plugged in)                              |
-| macOS             | System Settings → Battery → Options → prevent sleep where possible; consider **Do nothing** for lid if available via `pmset` |
+## FAQ
 
-## Install background service
+**Is this anti-theft / recovery software?**  
+No. It is a **casual deterrent**. Use disk encryption and Find My / equivalent for recovery. A determined attacker with physical or admin access can bypass any userspace alarm.
 
-From the Electron app **Service** tab, click **Install Autostart Service**.
+**Does opening the lid stop the alarm?**  
+No. Only the correct password on the unlock overlay disarms it.
 
-Manual install:
+**Does it need the internet or an account?**  
+No. Everything runs locally.
 
-```bash
-# Linux
-bash install/linux/install.sh /path/to/lid-close-alarm-daemon
+**Will it work if my laptop suspends on lid close?**  
+Maybe not reliably. Set lid-close to **Do nothing** (see table above) for best results.
 
-# macOS
-bash install/macos/install.sh /path/to/lid-close-alarm-daemon
-
-# Windows (PowerShell)
-powershell -ExecutionPolicy Bypass -File install/windows/install-task.ps1 C:\path\to\lid-close-alarm-daemon.exe
-```
-
-## Config & IPC
-
-Config file locations:
-
-| OS      | Path                                                        |
-| ------- | ----------------------------------------------------------- |
-| Linux   | `~/.config/lid-close-alarm/config.toml`                     |
-| macOS   | `~/Library/Application Support/lid-close-alarm/config.toml` |
-| Windows | `%APPDATA%\lid-close-alarm\config.toml`                     |
-
-IPC API (localhost, Bearer token from config):
-
-- `GET /status`
-- `GET /config`
-- `PUT /config`
-- `POST /password`
-- `POST /arm` / `POST /disarm`
-- `POST /test-alarm`
-- `POST /simulate-lid-close`
+**Forgot the password?**  
+Use **Reset With Admin Approval** in Security (sudo/admin prompt). That clears the password and turns protection off.
 
 ## Security note
 
-This deters casual access when you leave your laptop open. It is **not** a hardened anti-theft system. A determined attacker with physical access or admin rights can stop the daemon or bypass the alarm.
+This deters casual access when you leave your laptop open. It is **not** a hardened anti-theft system.
 
-## Troubleshooting
+## Positioning
 
-- **No lid events on Linux:** Check `busctl get-property org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower LidIsClosed`. Ensure your session has D-Bus access to UPower.
-- **Daemon won't start:** See `daemon.log` in the config directory.
-- **No sound:** Install a player (`pulseaudio-utils` for `paplay`, `pipewire` for `pw-play`, or `alsa-utils` for `aplay` on Linux).
-- **Unlock UI doesn't appear:** The daemon must be running in your graphical session (not only over SSH without display).
+Marketing one-liner, tagline, and competitive framing: [docs/POSITIONING.md](docs/POSITIONING.md)
 
 ## License
 
-MIT
+[MIT](LICENSE)
