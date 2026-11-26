@@ -8,6 +8,8 @@ A loud laptop deterrent for cafés, libraries, and shared desks. When the lid cl
 
 Open source · Runs locally · Linux, Windows, and macOS · No account required
 
+**Site:** [lid-close-alarm.webstor.io](https://lid-close-alarm.webstor.io) · **Pricing:** [Community free / Official Builds $14.99](https://lid-close-alarm.webstor.io/pricing)
+
 ## Why this exists
 
 Most “laptop alarm” apps are Mac-only, go quiet once the lid is shut, or stop when someone wakes the machine. Lid Close Alarm is built for the grab that closes the lid — and for people who want the same tool on **Linux** as on Windows and Mac.
@@ -46,9 +48,11 @@ Most “laptop alarm” apps are Mac-only, go quiet once the lid is shut, or sto
 ```bash
 npm install
 npm run package
+./scripts/prepare-official-builds.sh
 ```
 
-Installers land in `app/release/` (AppImage/deb, dmg, NSIS).
+Installers land in `app/release/` and are staged to `release-artifacts/<version>/` for Official Builds.  
+Public GitHub Releases are **source-only** — see [docs/RELEASE.md](docs/RELEASE.md) and [docs/releases/v0.1.0.md](docs/releases/v0.1.0.md).
 
 ### Develop from source
 

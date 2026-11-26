@@ -21,9 +21,11 @@ Do **not** run Vite alone (`npm run dev` inside `app/`) — use the root `npm ru
 
 ```bash
 npm run package
+./scripts/prepare-official-builds.sh
 ```
 
-Installers are written to `app/release/`.
+Installers are written to `app/release/` and staged under `release-artifacts/<version>/`.  
+Full release process: [RELEASE.md](./RELEASE.md).
 
 ### Commands
 
