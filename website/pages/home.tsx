@@ -1,13 +1,16 @@
 import {
   ArrowRight,
+  Check,
   Github,
   Lock,
   MonitorSmartphone,
   Siren,
 } from "lucide-react";
 import {
+  CHECKOUT_URL,
   DOWNLOAD_URL,
   GITHUB_URL,
+  OFFICIAL_PLAN,
   SITE_NAME,
   TAGLINE,
 } from "../components/site";
@@ -48,8 +51,7 @@ export default function Page() {
       <Hero />
       <HowItWorks />
       <WhyUs />
-      <PricingTeaser />
-      <Close />
+      <GetBuilds />
     </main>
   );
 }
@@ -236,60 +238,163 @@ function WhyUs() {
   );
 }
 
-function PricingTeaser() {
+function GetBuilds() {
   return (
-    <section id="pricing" className="scroll-mt-24 border-b border-white/10">
-      <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-24">
-        <h2 className="font-brand-primary text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
-          Free to build. Pay for signed installs.
-        </h2>
-        <p className="mt-3 max-w-2xl text-white/60">
-          Source is MIT on GitHub if you want to build it yourself. Official
-          Builds are a lifetime{" "}
-          <strong className="font-medium text-brand-text">$14.99 USD</strong>{" "}
-          purchase via Polar — pay once, keep your download link, and unlock
-          installers after fulfillment. Buying also supports this project.
-        </p>
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+    <>
+      <section id="pricing" className="scroll-mt-24 border-b border-white/10">
+        <div className="mx-auto flex max-w-6xl flex-col items-center px-4 py-20 text-center sm:px-6 lg:py-24">
+          <p className="font-brand-primary text-sm tracking-[0.08em] text-brand-primary uppercase">
+            Pricing
+          </p>
+          <h2 className="mt-4 max-w-3xl font-brand-primary text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
+            Get Official Builds. Keep the grab loud.
+          </h2>
+          <p className="mt-4 max-w-2xl text-white/60">
+            A one-time lifetime purchase for ready-to-run apps. Buying also
+            helps keep this project going. Prefer to DIY? The project is free
+            and open on{" "}
+            <a
+              href={GITHUB_URL}
+              className="text-brand-secondary no-underline hover:underline"
+            >
+              GitHub
+            </a>
+            .
+          </p>
+
+          <article className="mt-10 w-full max-w-xl rounded-xl border border-brand-primary/50 bg-brand-primary/5 p-6 text-left">
+            <h3 className="font-brand-primary text-xl font-medium tracking-[-0.02em]">
+              {OFFICIAL_PLAN.name}
+            </h3>
+            <p className="mt-4 font-brand-primary text-4xl font-semibold tracking-[-0.03em]">
+              {OFFICIAL_PLAN.price}
+              <span className="ml-2 text-sm font-normal tracking-normal text-white/50">
+                {OFFICIAL_PLAN.cadence}
+              </span>
+            </p>
+            <p className="mt-3 text-sm leading-6 text-white/60">
+              {OFFICIAL_PLAN.blurb}
+            </p>
+            <ul className="mt-6 flex flex-col gap-3">
+              {OFFICIAL_PLAN.points.map((point) => (
+                <li key={point} className="flex gap-2 text-sm text-white/75">
+                  <Check
+                    className="mt-0.5 size-4 shrink-0 text-brand-secondary"
+                    aria-hidden="true"
+                  />
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section className="border-b border-white/10">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+          <h2 className="font-brand-primary text-3xl font-semibold tracking-[-0.03em]">
+            How buying works
+          </h2>
+          <ol className="mt-8 grid gap-6 sm:grid-cols-3">
+            {[
+              {
+                title: "Checkout",
+                body: "Start checkout for Official Builds — $14.99 USD, once.",
+              },
+              {
+                title: "Pay",
+                body: "Pay securely. You’ll get a receipt email with your private download link.",
+              },
+              {
+                title: "Install",
+                body: "Grab the apps for your computer from that link when they’re ready.",
+              },
+            ].map((step, index) => (
+              <li key={step.title}>
+                <p className="font-brand-primary text-sm tracking-[0.14em] text-brand-primary uppercase">
+                  {String(index + 1).padStart(2, "0")}
+                </p>
+                <h3 className="mt-2 font-brand-primary text-lg font-medium">
+                  {step.title}
+                </h3>
+                <p className="mt-2 text-sm text-white/60">{step.body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className="border-b border-white/10">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+          <h2 className="font-brand-primary text-2xl font-semibold tracking-[-0.03em]">
+            FAQ
+          </h2>
+          <dl className="mt-8 grid gap-8 sm:grid-cols-2">
+            <div>
+              <dt className="font-medium text-brand-text">
+                Do I have to pay to use it?
+              </dt>
+              <dd className="mt-2 text-sm leading-6 text-white/60">
+                No. You can use the free open project on{" "}
+                <a
+                  href={GITHUB_URL}
+                  className="text-brand-secondary no-underline hover:underline"
+                >
+                  GitHub
+                </a>
+                . Official Builds are for people who want ready-to-run apps.
+              </dd>
+            </div>
+            <div>
+              <dt className="font-medium text-brand-text">
+                Lost my download link?
+              </dt>
+              <dd className="mt-2 text-sm leading-6 text-white/60">
+                Check your receipt email. Still stuck? Contact support with the
+                email you used at purchase.
+              </dd>
+            </div>
+            <div>
+              <dt className="font-medium text-brand-text">
+                Is Official Builds lifetime?
+              </dt>
+              <dd className="mt-2 text-sm leading-6 text-white/60">
+                Yes. Pay once — no subscription. Keep your private download link
+                and get included updates.
+              </dd>
+            </div>
+            <div>
+              <dt className="font-medium text-brand-text">
+                Why isn’t this a free download on GitHub?
+              </dt>
+              <dd className="mt-2 text-sm leading-6 text-white/60">
+                The code stays open. Ready-to-run Official Builds are the paid
+                option that also helps fund the project.
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section className="border-b border-white/10">
+        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-24">
+          <h2 className="font-brand-primary max-w-3xl text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
+            Ready when you are.
+          </h2>
+          <p className="mt-4 max-w-2xl text-white/60">
+            Official Builds —{" "}
+            <strong className="font-medium text-brand-text">$14.99 USD</strong>{" "}
+            lifetime. One checkout, then your private download link.
+          </p>
           <a
-            href={DOWNLOAD_URL}
-            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-brand-primary px-5 text-sm font-semibold text-brand-bg no-underline hover:opacity-90 ${FOCUS}`}
+            href={CHECKOUT_URL}
+            className={`mt-8 inline-flex min-h-11 items-center gap-2 rounded-md bg-brand-primary px-5 text-sm font-semibold text-brand-bg no-underline hover:opacity-90 ${FOCUS}`}
           >
-            Buy Official Builds
+            {OFFICIAL_PLAN.cta}
             <ArrowRight className="size-4" aria-hidden="true" />
           </a>
-          <a
-            href="/pricing"
-            className={`inline-flex min-h-11 items-center justify-center rounded-md border border-white/20 px-5 text-sm font-medium text-brand-text no-underline hover:border-brand-secondary/60 ${FOCUS}`}
-          >
-            See pricing
-          </a>
         </div>
-      </div>
-    </section>
-  );
-}
-
-function Close() {
-  return (
-    <section className="border-b border-white/10">
-      <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-24">
-        <h2 className="font-brand-primary max-w-3xl text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
-          A loud deterrent — not Find My.
-        </h2>
-        <p className="mt-4 max-w-2xl text-white/60">
-          Use disk encryption and platform recovery tools for stolen machines.
-          Lid Close Alarm makes the grab awkward and loud when you step away for
-          a minute.
-        </p>
-        <a
-          href={DOWNLOAD_URL}
-          className={`mt-8 inline-flex min-h-11 items-center gap-2 rounded-md border border-brand-primary/50 px-5 text-sm font-medium text-brand-primary no-underline hover:bg-brand-primary/10 ${FOCUS}`}
-        >
-          Download Official Builds
-          <ArrowRight className="size-4" aria-hidden="true" />
-        </a>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }

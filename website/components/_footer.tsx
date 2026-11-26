@@ -1,4 +1,10 @@
-import { GITHUB_URL, SITE_NAME, TAGLINE } from "./site";
+import {
+  CHECKOUT_URL,
+  GITHUB_URL,
+  PRICING_HASH,
+  SITE_NAME,
+  TAGLINE,
+} from "./site";
 
 export default function Footer() {
   const year = new Date().getFullYear();
@@ -14,13 +20,13 @@ export default function Footer() {
         </div>
         <div className="flex flex-wrap gap-4 text-sm">
           <a
-            href="/download"
+            href={CHECKOUT_URL}
             className="text-white/65 no-underline hover:text-brand-text"
           >
-            Download
+            Buy
           </a>
           <a
-            href="/pricing"
+            href={PRICING_HASH}
             className="text-white/65 no-underline hover:text-brand-text"
           >
             Pricing

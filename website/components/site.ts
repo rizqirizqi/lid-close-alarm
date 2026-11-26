@@ -3,6 +3,7 @@ export const TAGLINE = "Lid closes. Alarm stays on. Password unlocks.";
 export const GITHUB_URL = "https://github.com/mgsrizqi/lid-close-alarm";
 export const DOWNLOAD_URL = "/download";
 export const CHECKOUT_URL = "/store/checkout";
+export const PRICING_HASH = "/#pricing";
 export const OFFICIAL_BUILDS_SLUG = "official-builds";
 export const OFFICIAL_BUILDS_PRICE_LABEL = "$14.99";
 export const ORDER_TOKEN_STORAGE_KEY = "lca_order_token";
@@ -10,7 +11,7 @@ export const ORDER_TOKEN_STORAGE_KEY = "lca_order_token";
 export const NAV_ITEMS = [
   { href: "/#how", label: "How it works" },
   { href: "/#why", label: "Why us" },
-  { href: "/pricing", label: "Pricing" },
+  { href: PRICING_HASH, label: "Pricing" },
   { href: GITHUB_URL, label: "GitHub" },
 ] as const;
 
@@ -20,15 +21,16 @@ export const OFFICIAL_PLAN = {
   price: OFFICIAL_BUILDS_PRICE_LABEL,
   cadence: "lifetime",
   blurb:
-    "Signed installers so you skip compiling Rust + Electron. Pay once — lifetime access to your download link. Buying also funds ongoing development of this open-source project.",
+    "Ready-to-run apps for your laptop. Pay once, keep your private download link forever, and help keep this project going.",
   cta: "Buy Official Builds",
-  href: DOWNLOAD_URL,
+  href: CHECKOUT_URL,
   points: [
-    "Signed Linux / Windows / macOS installers",
-    "Lifetime license — no subscription",
-    "Updates through the 1.x line",
-    "Supports continued open-source development",
-    "Priority installer support",
+    "Apps for Linux, Windows, and macOS",
+    "Lifetime — pay once, no subscription",
+    "Includes updates",
+    "Private download link by email",
+    "Helps keep this project going",
+    "Priority help with install issues",
   ],
 } as const;
 

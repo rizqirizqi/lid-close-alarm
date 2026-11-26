@@ -63,7 +63,7 @@ export default defineConfig({
       seo: {
         title: "Pricing — Lid Close Alarm",
         description:
-          "$14.99 lifetime Official Builds for signed Linux, Windows, and macOS installers. Open source — build from GitHub for free.",
+          "Official Builds pricing is on the homepage. $14.99 lifetime ready-to-run apps for Linux, Windows, and macOS.",
         ogImage: "assets/dashboard-protected.jpg",
       },
     },
