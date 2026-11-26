@@ -86,7 +86,7 @@ export default function Page() {
               },
               {
                 title: "Pay",
-                body: "Complete Polar payment. You return to /download with ws_order_token and get the same link by email.",
+                body: "Complete Polar payment. You return to your private download page and get the same link by email.",
               },
               {
                 title: "Installers",
@@ -141,10 +141,7 @@ export default function Page() {
                 Lost my download link?
               </dt>
               <dd className="mt-2 text-sm leading-6 text-white/60">
-                Check your receipt email — it includes the private{" "}
-                <code className="text-white/70">
-                  /download?ws_order_token=…
-                </code>{" "}
+                Check your receipt email — it includes your private download
                 link. Still stuck? Contact support with the email you used at
                 purchase.
               </dd>
