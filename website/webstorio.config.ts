@@ -34,6 +34,7 @@ export default defineConfig({
     },
     brandInfoFile: "brand/brand-info.md",
     designSystemFile: "brand/design-system.md",
+    favicon: "favicon.svg",
     defaultOgImage: "assets/dashboard-protected.jpg",
   },
   components: [

@@ -38,11 +38,15 @@ export default function Header() {
           <a
             href="/"
             aria-label={`${SITE_NAME} home`}
-            className={`flex min-h-11 items-center gap-2 text-brand-text no-underline ${FOCUS}`}
+            className={`flex min-h-11 items-center gap-2.5 text-brand-text no-underline ${FOCUS}`}
           >
-            <span
+            <img
+              src="/assets/logo.svg"
+              alt=""
+              width={28}
+              height={28}
+              className="size-7 rounded-md"
               aria-hidden="true"
-              className="inline-block size-2.5 rounded-full bg-brand-primary"
             />
             <span className="text-base font-medium tracking-[-0.03em] sm:text-lg">
               {SITE_NAME}
