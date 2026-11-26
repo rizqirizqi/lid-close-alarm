@@ -8,7 +8,7 @@ A loud laptop deterrent for cafés, libraries, and shared desks. When the lid cl
 
 Open source · Runs locally · Linux, Windows, and macOS · No account required
 
-**Site:** [lid-close-alarm.webstor.io](https://lid-close-alarm.webstor.io) · **Buy:** [Official Builds $14.99](https://lid-close-alarm.webstor.io/download) · **Pricing:** [plans](https://lid-close-alarm.webstor.io/pricing)
+**Site:** [lid-close-alarm.webstor.io](https://lid-close-alarm.webstor.io) · **Buy:** [Official Builds $14.99](https://lid-close-alarm.webstor.io/store/checkout) · **Pricing:** [on the site](https://lid-close-alarm.webstor.io/#pricing)
 
 ## Why this exists
 
