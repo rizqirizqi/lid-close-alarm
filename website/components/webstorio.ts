@@ -137,8 +137,18 @@ export async function ensureOfficialBuildsInCart(
   sdk: WebstorioSdk,
   slug: string,
 ): Promise<StoreProduct> {
-  const { product } = await sdk.getProductBySlug(slug);
-  if (!product?.id) throw new Error("Official Builds product not found");
+  let product: StoreProduct | undefined;
+  try {
+    const result = await sdk.getProductBySlug(slug);
+    product = result.product;
+  } catch {
+    product = undefined;
+  }
+  if (!product?.id) {
+    throw new Error(
+      `Product "${slug}" not found. For local preview use dataMode "local" with data/store/products/${slug}.json, or publish that slug in the Webstorio dashboard.`,
+    );
+  }
   if (sdk.setCartItems) {
     await sdk.setCartItems([{ productId: product.id, quantity: 1 }]);
   } else {

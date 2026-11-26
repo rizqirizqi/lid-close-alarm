@@ -2,6 +2,15 @@
 
 Site code expects Online Store + Payment Gateway with USD Polar checkout.
 
+## Local preview
+
+`webstorio.config.ts` uses `dev.dataMode: "local"` with fixtures in `website/data/store/`:
+
+- `store.json` — USD store + default return path
+- `products/official-builds.json` — slug **`official-builds`** at **14.99**
+
+Restart `npx webstorio dev` after changing fixtures. Dummy mode only ships `product-alpha` / `product-beta`, which breaks checkout.
+
 ## Dashboard checklist
 
 1. Publish the site (`npx webstorio push --publish` from `website/`).

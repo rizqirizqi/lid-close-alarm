@@ -1,0 +1,14 @@
+{
+  "id": "prod-official-builds",
+  "slug": "official-builds",
+  "status": "published",
+  "name": "Official Builds",
+  "description": "Signed installers for Linux, Windows, and macOS. Private download after payment.",
+  "price": 14.99,
+  "compareAtPrice": null,
+  "sku": "LCA-OFFICIAL-BUILDS",
+  "stockQuantity": null,
+  "imagesJson": ["/assets/dashboard-protected.jpg"],
+  "dataJson": {},
+  "categoryId": null
+}

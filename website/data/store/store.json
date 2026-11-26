@@ -1,0 +1,8 @@
+{
+  "id": "local-store",
+  "name": "Lid Close Alarm",
+  "currency": "USD",
+  "configJson": {
+    "defaultReturnPath": "/download"
+  }
+}

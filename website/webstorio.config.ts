@@ -94,5 +94,10 @@ export default defineConfig({
       title: "Checkout",
     },
   ],
-  dev: { dataMode: "dummy", port: 9678 },
+  dev: {
+    // Local fixtures under data/store (dummy mode only has product-alpha/beta).
+    dataMode: "local",
+    fixturesDir: "data",
+    port: 9678,
+  },
 });
