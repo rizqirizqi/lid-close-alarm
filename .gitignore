@@ -9,8 +9,11 @@ app/node_modules/
 app/dist/
 app/dist-electron/
 app/release/
+release-artifacts/
 
 # OS
+website/node_modules/
+website/.webstorio/
 .DS_Store
 Thumbs.db
 
