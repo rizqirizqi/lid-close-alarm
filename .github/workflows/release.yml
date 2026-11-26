@@ -1,0 +1,111 @@
+name: Release
+
+# Builds Official Build installers on tag (v*) or manual dispatch.
+# Artifacts stay on Actions for the private download pipeline — they are NOT
+# attached to the public GitHub Release (source announcement only).
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version label for artifact names (e.g. 0.1.0)"
+        required: true
+        default: "0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            name: linux
+            builder_args: --linux AppImage deb
+          - os: windows-latest
+            name: windows
+            builder_args: --win nsis
+          - os: macos-latest
+            name: macos
+            builder_args: --mac dmg
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Linux packaging dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential pkg-config \
+            libasound2-dev libudev-dev \
+            libgtk-3-dev libwebkit2gtk-4.1-dev \
+            fuse libfuse2 rpm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build daemon + app
+        run: npx turbo run build
+
+      - name: Package installers
+        working-directory: app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder ${{ matrix.builder_args }} --publish never
+
+      - name: Collect artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist-upload
+          shopt -s nullglob
+          for f in app/release/*.{AppImage,deb,dmg,exe,blockmap,yml,yaml}; do
+            cp "$f" dist-upload/
+          done
+          # Prefer renamed stable names when present
+          ls -la dist-upload || true
+
+      - name: Upload installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: official-builds-${{ matrix.name }}
+          path: dist-upload/*
+          if-no-files-found: error
+          retention-days: 90
+
+  announce:
+    name: Announce source release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create GitHub Release (source notes only)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          NOTES="docs/releases/${TAG}.md"
+          if [[ ! -f "$NOTES" ]]; then
+            NOTES="docs/releases/TEMPLATE.md"
+          fi
+          gh release create "$TAG" \
+            --title "Lid Close Alarm ${TAG}" \
+            --notes-file "$NOTES" \
+            --verify-tag
