@@ -7,7 +7,7 @@ import {
   downloadUrlWithToken,
   OFFICIAL_BUILDS_PRICE_LABEL,
   OFFICIAL_BUILDS_SLUG,
-  PLANS,
+  OFFICIAL_PLAN,
 } from "../components/site";
 import {
   ensureOfficialBuildsInCart,
@@ -17,8 +17,6 @@ import {
   type CartItem,
   type StoreProduct,
 } from "../components/webstorio";
-
-const OFFICIAL_PLAN = PLANS.find((plan) => plan.id === "official") ?? PLANS[1];
 
 export default function StoreCheckoutPage() {
   const [items, setItems] = useState<CartItem[]>([]);

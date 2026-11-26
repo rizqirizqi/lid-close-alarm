@@ -1,6 +1,6 @@
 import { ArrowRight, Check } from "lucide-react";
 import { BrandFonts, FOCUS } from "../components/brand-fonts";
-import { DOWNLOAD_URL, GITHUB_URL, PLANS } from "../components/site";
+import { DOWNLOAD_URL, GITHUB_URL, OFFICIAL_PLAN } from "../components/site";
 
 export default function Page() {
   return (
@@ -13,64 +13,58 @@ export default function Page() {
             Pricing
           </p>
           <h1 className="mt-4 max-w-3xl font-brand-primary text-4xl font-semibold tracking-[-0.04em] sm:text-5xl">
-            Open source core. Pay only for convenience.
+            Pay for convenience. Source stays open.
           </h1>
           <p className="mt-5 max-w-2xl text-lg text-white/65">
-            Community is free forever under MIT. Official Builds are a lifetime
-            USD purchase via Polar — pay once, keep your private download link,
-            and get installers after fulfillment. Purchases also help support
-            this project.
+            Official Builds are a lifetime USD purchase via Polar — pay once,
+            keep your private download link, and get installers after
+            fulfillment. Purchases also help support this project. Prefer to
+            compile yourself? The app is MIT on{" "}
+            <a
+              href={GITHUB_URL}
+              className="text-brand-secondary no-underline hover:underline"
+            >
+              GitHub
+            </a>
+            .
           </p>
         </div>
       </section>
 
       <section className="border-b border-white/10">
-        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-14 sm:px-6 lg:grid-cols-2">
-          {PLANS.map((plan) => (
-            <article
-              key={plan.id}
-              className={`flex flex-col rounded-xl border p-6 ${
-                plan.featured
-                  ? "border-brand-primary/50 bg-brand-primary/5"
-                  : "border-white/10 bg-white/[0.02]"
-              }`}
+        <div className="mx-auto max-w-xl px-4 py-14 sm:px-6">
+          <article className="flex flex-col rounded-xl border border-brand-primary/50 bg-brand-primary/5 p-6">
+            <h2 className="font-brand-primary text-xl font-medium tracking-[-0.02em]">
+              {OFFICIAL_PLAN.name}
+            </h2>
+            <p className="mt-4 font-brand-primary text-4xl font-semibold tracking-[-0.03em]">
+              {OFFICIAL_PLAN.price}
+              <span className="ml-2 text-sm font-normal tracking-normal text-white/50">
+                {OFFICIAL_PLAN.cadence}
+              </span>
+            </p>
+            <p className="mt-3 text-sm leading-6 text-white/60">
+              {OFFICIAL_PLAN.blurb}
+            </p>
+            <ul className="mt-6 flex flex-1 flex-col gap-3">
+              {OFFICIAL_PLAN.points.map((point) => (
+                <li key={point} className="flex gap-2 text-sm text-white/75">
+                  <Check
+                    className="mt-0.5 size-4 shrink-0 text-brand-secondary"
+                    aria-hidden="true"
+                  />
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+            <a
+              href={OFFICIAL_PLAN.href}
+              className={`mt-8 inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-brand-primary px-4 text-sm font-semibold text-brand-bg no-underline hover:opacity-90 ${FOCUS}`}
             >
-              <h2 className="font-brand-primary text-xl font-medium tracking-[-0.02em]">
-                {plan.name}
-              </h2>
-              <p className="mt-4 font-brand-primary text-4xl font-semibold tracking-[-0.03em]">
-                {plan.price}
-                <span className="ml-2 text-sm font-normal tracking-normal text-white/50">
-                  {plan.cadence}
-                </span>
-              </p>
-              <p className="mt-3 text-sm leading-6 text-white/60">
-                {plan.blurb}
-              </p>
-              <ul className="mt-6 flex flex-1 flex-col gap-3">
-                {plan.points.map((point) => (
-                  <li key={point} className="flex gap-2 text-sm text-white/75">
-                    <Check
-                      className="mt-0.5 size-4 shrink-0 text-brand-secondary"
-                      aria-hidden="true"
-                    />
-                    <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
-              <a
-                href={plan.href}
-                className={`mt-8 inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold no-underline ${
-                  plan.featured
-                    ? "bg-brand-primary text-brand-bg hover:opacity-90"
-                    : "border border-white/20 text-brand-text hover:border-brand-secondary/60"
-                } ${FOCUS}`}
-              >
-                {plan.cta}
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </a>
-            </article>
-          ))}
+              {OFFICIAL_PLAN.cta}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </a>
+          </article>
         </div>
       </section>
 
@@ -123,18 +117,18 @@ export default function Page() {
           <dl className="mt-8 grid gap-8 sm:grid-cols-2">
             <div>
               <dt className="font-medium text-brand-text">
-                Is the alarm locked behind paywall?
+                Do I have to pay to use it?
               </dt>
               <dd className="mt-2 text-sm leading-6 text-white/60">
-                No. Community includes the full local alarm under MIT. You can
-                always build from source on{" "}
+                No. The project is open source (MIT). You can always build from
+                source on{" "}
                 <a
                   href={GITHUB_URL}
                   className="text-brand-secondary no-underline hover:underline"
                 >
                   GitHub
                 </a>
-                .
+                . Official Builds are optional convenience.
               </dd>
             </div>
             <div>

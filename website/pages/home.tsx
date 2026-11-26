@@ -244,7 +244,8 @@ function PricingTeaser() {
           Free to build. Pay for signed installs.
         </h2>
         <p className="mt-3 max-w-2xl text-white/60">
-          The core stays MIT and free forever. Official Builds are a lifetime{" "}
+          Source is MIT on GitHub if you want to build it yourself. Official
+          Builds are a lifetime{" "}
           <strong className="font-medium text-brand-text">$14.99 USD</strong>{" "}
           purchase via Polar — pay once, keep your download link, and unlock
           installers after fulfillment. Buying also supports this project.
