@@ -1,7 +1,7 @@
 {
   "name": "@lid-close-alarm/app",
   "version": "0.1.0",
-  "description": "Trigger alarm when your laptop lid closes",
+  "description": "Lid closes. Alarm stays on. Password unlocks.",
   "main": "dist-electron/main.js",
   "type": "module",
   "scripts": {
