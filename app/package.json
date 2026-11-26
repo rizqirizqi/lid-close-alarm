@@ -2,8 +2,19 @@
   "name": "@lid-close-alarm/app",
   "version": "0.1.0",
   "description": "Lid closes. Alarm stays on. Password unlocks.",
-  "author": "Lid Close Alarm contributors <releases@lid-close-alarm.webstor.io>",
-  "homepage": "https://lid-close-alarm.webstor.io",
+  "author": {
+    "name": "Mgs. M. Rizqi Fadhlurrahman",
+    "url": "https://mgsrizqi.com"
+  },
+  "homepage": "https://lidclosealarm.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rizqirizqi/lid-close-alarm.git",
+    "directory": "app"
+  },
+  "bugs": {
+    "url": "https://github.com/rizqirizqi/lid-close-alarm/issues"
+  },
   "license": "MIT",
   "desktopName": "lid-close-alarm",
   "main": "dist-electron/main.js",
@@ -51,7 +62,7 @@
       "category": "Security",
       "executableName": "lid-close-alarm",
       "syncDesktopName": true,
-      "maintainer": "Lid Close Alarm contributors <releases@lid-close-alarm.webstor.io>"
+      "maintainer": "Mgs. M. Rizqi Fadhlurrahman <hello@lidclosealarm.com>"
     },
     "mac": {
       "target": [

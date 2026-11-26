@@ -128,7 +128,7 @@ function HowItWorks() {
     },
     {
       title: "Lid closes → alarm",
-      body: "A looping full-volume alarm starts. Sleep is inhibited so the siren can keep going.",
+      body: "A looping full-volume alarm starts and keeps going so a quiet grab stays loud.",
     },
     {
       title: "Only your password stops it",
@@ -170,12 +170,12 @@ function WhyUs() {
     {
       icon: Siren,
       title: "Alarm keeps going with the lid closed",
-      body: "Opening the lid does not disarm. We inhibit sleep and keep the siren looping.",
+      body: "Opening the lid does not disarm. The alarm keeps going so a quiet grab stays loud.",
     },
     {
       icon: Lock,
-      title: "Password-gated disarm",
-      body: "Fullscreen unlock UI with an Argon2id hash stored only on your machine.",
+      title: "Only your password stops it",
+      body: "Unlock on a fullscreen screen. Your password stays on this computer — nothing is sent to the cloud.",
     },
     {
       icon: MonitorSmartphone,

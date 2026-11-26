@@ -45,7 +45,7 @@ git push origin main --tags
 
 1. Buyer should check the **receipt email** (includes `order.returnUrl` with `ws_order_token`).
 2. Fallback: dashboard order detail **Tracking token** → send  
-   `https://lid-close-alarm.webstor.io/download?ws_order_token=<trackingToken>`  
+   `https://lidclosealarm.com/download?ws_order_token=<trackingToken>`  
    (match by customer email).
 
 ### Manual / local Linux package

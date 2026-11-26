@@ -1,7 +1,21 @@
 {
   "name": "@lid-close-alarm/daemon",
   "version": "0.1.0",
-  "private": true,
+  "description": "Lid Close Alarm daemon — lid detection, looping alarm, and local unlock API.",
+  "license": "MIT",
+  "author": {
+    "name": "Mgs. M. Rizqi Fadhlurrahman",
+    "url": "https://mgsrizqi.com"
+  },
+  "homepage": "https://lidclosealarm.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rizqirizqi/lid-close-alarm.git",
+    "directory": "daemon"
+  },
+  "bugs": {
+    "url": "https://github.com/rizqirizqi/lid-close-alarm/issues"
+  },
   "scripts": {
     "build": "cargo build --release && node ./scripts/stage.mjs",
     "test": "cargo test",

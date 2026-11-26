@@ -1,9 +1,30 @@
 {
   "name": "lid-close-alarm",
   "version": "0.1.0",
-  "private": true,
   "description": "Lid closes. Alarm stays on. Password unlocks. Cross-platform laptop lid-close security alarm.",
   "license": "MIT",
+  "author": {
+    "name": "Mgs. M. Rizqi Fadhlurrahman",
+    "url": "https://mgsrizqi.com"
+  },
+  "homepage": "https://lidclosealarm.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rizqirizqi/lid-close-alarm.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rizqirizqi/lid-close-alarm/issues"
+  },
+  "keywords": [
+    "laptop",
+    "lid-close",
+    "alarm",
+    "security",
+    "electron",
+    "linux",
+    "windows",
+    "macos"
+  ],
   "workspaces": [
     "app",
     "daemon"

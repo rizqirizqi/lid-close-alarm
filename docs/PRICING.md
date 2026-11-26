@@ -12,7 +12,7 @@ Source stays MIT — anyone can build from GitHub for free. Official Builds are 
 
 ## Checkout (Webstorio USD / Polar)
 
-1. Buyer opens [Download](https://lid-close-alarm.webstor.io/download) → redirected to checkout with Official Builds in cart.
+1. Buyer opens [Download](https://lidclosealarm.com/download) → redirected to checkout with Official Builds in cart.
 2. Name + email → `createOrder` with absolute `returnUrl` = `{origin}/download` → Polar `payment.checkoutUrl`.
 3. Webstorio stores `order.returnUrl` with **`ws_order_token` already appended** (from `trackingToken` / `accessToken`).
 4. After Polar, browser returns to that URL; site polls `trackOrder(token)`.
@@ -31,7 +31,7 @@ Source stays MIT — anyone can build from GitHub for free. Official Builds are 
 
 1. Ask the buyer to check their receipt email first.
 2. Fallback: Store → Orders → copy **Tracking token** → send  
-   `https://lid-close-alarm.webstor.io/download?ws_order_token=<token>`  
+   `https://lidclosealarm.com/download?ws_order_token=<token>`  
    (match by customer email).
 
 ## Why this shape

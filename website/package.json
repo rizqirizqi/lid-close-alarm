@@ -1,7 +1,22 @@
 {
-  "name": "lid-close-alarm",
-  "version": "0.0.0",
+  "name": "lid-close-alarm-website",
+  "version": "0.1.0",
   "private": true,
+  "description": "Marketing site for Lid Close Alarm (Webstorio).",
+  "license": "MIT",
+  "author": {
+    "name": "Mgs. M. Rizqi Fadhlurrahman",
+    "url": "https://mgsrizqi.com"
+  },
+  "homepage": "https://lidclosealarm.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rizqirizqi/lid-close-alarm.git",
+    "directory": "website"
+  },
+  "bugs": {
+    "url": "https://github.com/rizqirizqi/lid-close-alarm/issues"
+  },
   "type": "module",
   "packageManager": "npm@11.6.1",
   "engines": {

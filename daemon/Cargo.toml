@@ -4,6 +4,9 @@ version = "0.1.0"
 edition = "2021"
 description = "Cross-platform lid-close alarm daemon"
 license = "MIT"
+authors = ["Mgs. M. Rizqi Fadhlurrahman"]
+homepage = "https://lidclosealarm.com"
+repository = "https://github.com/rizqirizqi/lid-close-alarm"
 
 [[bin]]
 name = "lid-close-alarm-daemon"

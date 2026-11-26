@@ -8,7 +8,7 @@ A loud laptop deterrent for cafés, libraries, and shared desks. When the lid cl
 
 Open source · Runs locally · Linux, Windows, and macOS · No account required
 
-**Site:** [lid-close-alarm.webstor.io](https://lid-close-alarm.webstor.io) · **Buy:** [Official Builds $14.99](https://lid-close-alarm.webstor.io/store/checkout) · **Pricing:** [on the site](https://lid-close-alarm.webstor.io/#pricing)
+**Site:** [lidclosealarm.com](https://lidclosealarm.com) · **Buy:** [Official Builds $14.99](https://lidclosealarm.com/store/checkout) · **Pricing:** [on the site](https://lidclosealarm.com/#pricing) · **GitHub:** [rizqirizqi/lid-close-alarm](https://github.com/rizqirizqi/lid-close-alarm)
 
 ## Why this exists
 
@@ -23,7 +23,7 @@ Most “laptop alarm” apps are Mac-only, go quiet once the lid is shut, or sto
 ## What makes it different
 
 1. **Alarm continues with the lid closed** — sleep is inhibited while alarming; opening the lid does not stop it  
-2. **Password-gated disarm** — fullscreen unlock UI; Argon2id hash stored only on your machine  
+2. **Password-gated disarm** — fullscreen unlock UI; password stays on your machine only  
 3. **True cross-platform** — Linux, Windows, and macOS from one project  
 
 ## Screenshots

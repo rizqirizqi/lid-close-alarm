@@ -1,6 +1,7 @@
 export const SITE_NAME = "Lid Close Alarm";
 export const TAGLINE = "Lid closes. Alarm stays on. Password unlocks.";
-export const GITHUB_URL = "https://github.com/mgsrizqi/lid-close-alarm";
+export const SITE_URL = "https://lidclosealarm.com";
+export const GITHUB_URL = "https://github.com/rizqirizqi/lid-close-alarm";
 export const DOWNLOAD_URL = "/download";
 export const CHECKOUT_URL = "/store/checkout";
 export const PRICING_HASH = "/#pricing";

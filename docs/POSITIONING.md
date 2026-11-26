@@ -15,7 +15,7 @@ People who step away from an open laptop in cafés, libraries, coworking spaces,
 ## Three differentiators
 
 1. **Alarm keeps going with the lid closed**  
-   Opening the lid does **not** disarm it. Many Mac apps fire early or go silent once the machine sleeps; we inhibit sleep and keep the siren looping.
+   Opening the lid does **not** disarm it. Many Mac apps fire early or go silent once the machine sleeps; we keep the siren looping.
 
 2. **Password-gated disarm**  
    Stopping the alarm requires *your* Lid Close Alarm password on a fullscreen unlock UI — not just waking the laptop or guessing the OS session is unlocked.
