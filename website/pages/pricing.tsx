@@ -16,9 +16,9 @@ export default function Page() {
             Open source core. Pay only for convenience.
           </h1>
           <p className="mt-5 max-w-2xl text-lg text-white/65">
-            Community is free forever under MIT. Official Builds are a one-time
-            USD purchase via Polar — installers unlock on your private download
-            link after payment.
+            Community is free forever under MIT. Official Builds are a lifetime
+            USD purchase via Polar — pay once, keep your private download link,
+            and get installers after fulfillment.
           </p>
         </div>
       </section>
@@ -82,7 +82,7 @@ export default function Page() {
             {[
               {
                 title: "Checkout",
-                body: "Download opens Polar checkout for Official Builds ($14.99 USD).",
+                body: "Download opens Polar checkout for Official Builds ($14.99 USD lifetime).",
               },
               {
                 title: "Pay",
@@ -150,9 +150,13 @@ export default function Page() {
               </dd>
             </div>
             <div>
-              <dt className="font-medium text-brand-text">Subscription?</dt>
+              <dt className="font-medium text-brand-text">
+                Is Official Builds lifetime?
+              </dt>
               <dd className="mt-2 text-sm leading-6 text-white/60">
-                Not for Official Builds. One-time USD payment via Polar.
+                Yes. Pay once via Polar — no subscription. You keep lifetime
+                access to your private download link, with binary updates
+                through the 1.x line.
               </dd>
             </div>
             <div>

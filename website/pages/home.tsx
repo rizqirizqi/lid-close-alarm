@@ -244,10 +244,10 @@ function PricingTeaser() {
           Free to build. Pay for signed installs.
         </h2>
         <p className="mt-3 max-w-2xl text-white/60">
-          The core stays MIT and free forever. Official Builds are a one-time{" "}
+          The core stays MIT and free forever. Official Builds are a lifetime{" "}
           <strong className="font-medium text-brand-text">$14.99 USD</strong>{" "}
-          via Polar — Download opens checkout, then unlocks installers on your
-          private order link.
+          purchase via Polar — pay once, keep your download link, and unlock
+          installers after fulfillment.
         </p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <a
