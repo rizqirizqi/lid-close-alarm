@@ -2,6 +2,10 @@
   "name": "@lid-close-alarm/app",
   "version": "0.1.0",
   "description": "Lid closes. Alarm stays on. Password unlocks.",
+  "author": "Lid Close Alarm contributors <releases@lid-close-alarm.webstor.io>",
+  "homepage": "https://lid-close-alarm.webstor.io",
+  "license": "MIT",
+  "desktopName": "lid-close-alarm",
   "main": "dist-electron/main.js",
   "type": "module",
   "scripts": {
@@ -16,6 +20,7 @@
   "build": {
     "appId": "com.lidclosealarm.app",
     "productName": "Lid Close Alarm",
+    "artifactName": "LidCloseAlarm-${version}-${os}-${arch}.${ext}",
     "directories": {
       "output": "release"
     },
@@ -37,23 +42,33 @@
         "to": "default-alarm.wav"
       }
     ],
+    "publish": null,
     "linux": {
       "target": [
         "AppImage",
         "deb"
       ],
-      "category": "Security"
+      "category": "Security",
+      "executableName": "lid-close-alarm",
+      "syncDesktopName": true,
+      "maintainer": "Lid Close Alarm contributors <releases@lid-close-alarm.webstor.io>"
     },
     "mac": {
       "target": [
         "dmg"
       ],
-      "category": "public.app-category.utilities"
+      "category": "public.app-category.utilities",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false
     },
     "win": {
       "target": [
         "nsis"
       ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
     }
   },
   "dependencies": {
