@@ -4,12 +4,11 @@ Launch offer for Lid Close Alarm while staying open source (MIT).
 
 ## Decision
 
-| Plan | Price | What you get |
+| Offer | Price | What you get |
 | --- | --- | --- |
-| **Community** | **Free** | Full source, self-build, all local features forever (MIT) |
-| **Official Builds** | **$14.99 USD** one-time | Signed installers for Linux, Windows, and macOS + updates through the 1.x line |
+| **Official Builds** | **$14.99 USD** lifetime | Signed installers for Linux, Windows, and macOS + updates through the 1.x line |
 
-No subscription for core protection. No account required to run the app.
+Source stays MIT — anyone can build from GitHub for free. Official Builds are optional convenience (no subscription). No account required to run the app.
 
 ## Checkout (Webstorio USD / Polar)
 
@@ -63,8 +62,7 @@ Optional paid companion later (phone push, photo evidence) as a separate **Pro A
 
 ## Site copy (short)
 
-**Community — Free**  
-Build from source. Same alarm. Same password unlock. MIT.
+Open source under MIT — build from GitHub anytime.
 
-**Official Builds — $14.99 once (USD)**  
-Signed installers via Polar. Private download link after fulfillment (also emailed).
+**Official Builds — $14.99 once (USD), lifetime**  
+Signed installers via Polar. Private download link after fulfillment (also emailed). Purchases support the project.
