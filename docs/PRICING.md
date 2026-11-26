@@ -7,15 +7,39 @@ Launch offer for Lid Close Alarm while staying open source (MIT).
 | Plan | Price | What you get |
 | --- | --- | --- |
 | **Community** | **Free** | Full source, self-build, all local features forever (MIT) |
-| **Official Builds** | **$14.99** one-time | Signed installers for Linux, Windows, and macOS + updates through the 1.x line |
+| **Official Builds** | **$14.99 USD** one-time | Signed installers for Linux, Windows, and macOS + updates through the 1.x line |
 
 No subscription for core protection. No account required to run the app.
 
+## Checkout (Webstorio USD / Polar)
+
+1. Buyer opens [Download](https://lid-close-alarm.webstor.io/download) → redirected to checkout with Official Builds in cart.
+2. Name + email → `createOrder` with absolute `returnUrl` = `{origin}/download` → Polar `payment.checkoutUrl`.
+3. Webstorio stores `order.returnUrl` with **`ws_order_token` already appended** (from `trackingToken` / `accessToken`).
+4. After Polar, browser returns to that URL; site polls `trackOrder(token)`.
+5. Deliverable links appear only when status is **`fulfilled`**.
+6. Buyer also gets a **receipt email** (`customerOrderEmail`, default on) with the same `returnUrl` — so closing the browser does not lose access.
+
+### Dashboard setup
+
+- Enable **Online Store** + **Payment Gateway**.
+- Store currency: **USD** (Polar).
+- Optional: Store → Settings → default return path **`/download`** (site still overrides per order via `createOrder({ returnUrl })`).
+- Keep **Email customers a receipt…** enabled.
+- Publish product slug **`official-builds`** at **14.99**.
+
+### Lost link support
+
+1. Ask the buyer to check their receipt email first.
+2. Fallback: Store → Orders → copy **Tracking token** → send  
+   `https://lid-close-alarm.webstor.io/download?ws_order_token=<token>`  
+   (match by customer email).
+
 ## Why this shape
 
-- Local lid alarm alone is racing to **$0** (Yowl, free Clyde, OSS forks). Don’t charge for the siren.
-- Competitors that sell convenience / phone alerts land around **$10–25** one-time or **~$12/yr** (Unplug Alarm, Laptop Guard, Clyde paid).
-- Selling **signed, ready-to-run binaries** keeps the code open and monetizes convenience — most users won’t compile Rust + Electron.
+- Local lid alarm alone is racing to **$0**. Don’t charge for the siren.
+- Competitors that sell convenience land around **$10–25** one-time.
+- Selling **signed binaries** keeps the code open and monetizes convenience.
 
 ## What stays free forever
 
@@ -27,24 +51,20 @@ No subscription for core protection. No account required to run the app.
 ## What Official Builds pays for
 
 - Notarized / signed / packaged installers (dmg, NSIS, AppImage/deb as available)
-- Private download page (`/download`) with platform buttons after purchase
+- Private tokenized download page after Polar payment
 - Binary updates for the 1.x series after purchase
 - Priority triage for installer / signing issues
 
-**Distribution rule:** Official Build binaries are **not** attached to GitHub Releases. GitHub is source-only; paid installers ship only via the site download page after purchase.
+**Distribution rule:** Official Build binaries are **not** attached to GitHub Releases. GitHub is source-only; paid installers ship only as order deliverables on `/download?ws_order_token=…`.
 
 ## Phase 2 (not in launch price)
 
 Optional paid companion later (phone push, photo evidence) as a separate **Pro Alerts** add-on (~$12/yr or ~$25 lifetime), without locking the open-source core.
-
-## Checkout status
-
-Checkout for Official Builds opens with the first signed public release. Until then, join the waitlist: [lid-close-alarm.webstor.io/form/builds-waitlist](https://lid-close-alarm.webstor.io/form/builds-waitlist).
 
 ## Site copy (short)
 
 **Community — Free**  
 Build from source. Same alarm. Same password unlock. MIT.
 
-**Official Builds — $14.99 once**  
-Signed installers for Linux, Windows, and macOS. Skip the compile step.
+**Official Builds — $14.99 once (USD)**  
+Signed installers via Polar. Private download link after fulfillment (also emailed).
