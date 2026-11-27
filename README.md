@@ -105,6 +105,9 @@ Maybe not reliably. Set lid-close to **Do nothing** (see table above) for best r
 **Forgot the password?**  
 Use **Reset With Admin Approval** in Security (sudo/admin prompt). That clears the password and turns protection off.
 
+**Does uninstalling remove the background service?**  
+Yes for `.deb` and Windows NSIS. For AppImage and macOS, use **Remove Autostart** in the Service tab before deleting the app. Turning protection **On** also installs autostart automatically.
+
 ## Security note
 
 This deters casual access when you leave your laptop open. It is **not** a hardened anti-theft system.

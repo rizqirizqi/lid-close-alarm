@@ -66,19 +66,24 @@ sudo apt install build-essential pkg-config
 
 Alarm audio uses system players (`paplay` / `pw-play` / `aplay` / `afplay` / PowerShell).
 
-## Install background service
+## Install / remove background service
 
-From the Electron app **Service** tab, or manually:
+Autostart is installed automatically when protection is turned **On**. The **Service** tab can install or remove it manually.
+
+Packaged uninstall also removes autostart for **.deb** (`afterRemove`) and **Windows NSIS** (`customUnInstall`). **AppImage** and **macOS .dmg** have no uninstall hook — use **Remove Autostart** in the Service tab (or the scripts below).
 
 ```bash
 # Linux
 bash install/linux/install.sh /path/to/lid-close-alarm-daemon
+bash install/linux/uninstall.sh
 
 # macOS
 bash install/macos/install.sh /path/to/lid-close-alarm-daemon
+bash install/macos/uninstall.sh
 
 # Windows (PowerShell)
 powershell -ExecutionPolicy Bypass -File install/windows/install-task.ps1 C:\path\to\lid-close-alarm-daemon.exe
+powershell -ExecutionPolicy Bypass -File install/windows/uninstall-task.ps1
 ```
 
 ## Config & IPC
