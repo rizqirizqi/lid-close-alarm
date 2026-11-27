@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ProtectionHero } from "./components/ProtectionHero";
 import { getLidAlarmApi, isElectronApp } from "./lib/lidAlarm";
-import type { DaemonStatus, PublicConfig } from "./types";
+import type { AutostartStatus, DaemonStatus, PublicConfig } from "./types";
 
 type Tab = "dashboard" | "security" | "behavior" | "service";
 
@@ -36,6 +36,8 @@ export default function App() {
   const [isDisarmConfirming, setIsDisarmConfirming] = useState(false);
   const [isResetConfirming, setIsResetConfirming] = useState(false);
   const [isResetBusy, setIsResetBusy] = useState(false);
+  const [autostart, setAutostart] = useState<AutostartStatus | null>(null);
+  const [isServiceBusy, setIsServiceBusy] = useState(false);
 
   const [electronReady, setElectronReady] = useState(isElectronApp());
 
@@ -52,15 +54,23 @@ export default function App() {
     const api = getLidAlarmApi();
 
     try {
-      const nextStatus = await api.getStatus();
+      const [nextStatus, nextConfig, nextAutostart] = await Promise.all([
+        api.getStatus(),
+        api.getConfig(),
+        api.getAutostartStatus(),
+      ]);
       setStatus(nextStatus);
-
-      const nextConfig = await api.getConfig();
       setConfig(nextConfig);
+      setAutostart(nextAutostart);
       setError(null);
     } catch (err) {
       setStatus(null);
       setError(getErrorMessage(err, "Failed to connect to daemon"));
+      try {
+        setAutostart(await api.getAutostartStatus());
+      } catch {
+        setAutostart(null);
+      }
     }
   }, []);
 
@@ -88,9 +98,14 @@ export default function App() {
         setMessage(null);
       } else {
         await api.startDaemon();
+        const autostartResult = await api.ensureAutostart();
         await api.arm();
         await api.updateConfig({ enabled: true, volume: 1 });
-        setMessage("Protection turned on");
+        setMessage(
+          autostartResult.ok
+            ? "Protection turned on. Autostart is enabled for login."
+            : `Protection turned on, but autostart install failed: ${autostartResult.message}`,
+        );
       }
 
       await refresh();
@@ -400,25 +415,64 @@ export default function App() {
             <section className="max-w-2xl space-y-4">
               <h2 className="text-xl font-semibold">Background Service</h2>
               <p className="text-sm text-slate-400">
-                Install the daemon to start automatically at login using systemd (Linux), launchd (macOS), or Task Scheduler (Windows).
+                Autostart installs automatically when you turn protection on. Use these controls to repair or remove it.
+                Uninstalling the app also removes autostart for .deb and Windows NSIS; for AppImage/macOS use Remove here.
               </p>
-              <button
-                onClick={async () => {
-                  try {
-                    const output = await getLidAlarmApi().installService();
-                    setMessage(output || "Service installed");
-                  } catch (err) {
-                    setError(getErrorMessage(err, "Install failed"));
-                  }
-                }}
-                className="rounded-lg bg-indigo-600 px-4 py-2 hover:bg-indigo-500"
-                aria-label="Install background service"
-              >
-                Install Autostart Service
-              </button>
-              <button onClick={() => getLidAlarmApi().openConfigDir()} className="ml-3 rounded-lg bg-slate-800 px-4 py-2 hover:bg-slate-700" aria-label="Open config directory">
-                Open Config Folder
-              </button>
+              <div className="rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-3 text-sm">
+                <p className="font-medium text-slate-200">
+                  Status: {autostart?.installed ? "Installed" : "Not installed"}
+                </p>
+                <p className="mt-1 text-slate-400">{autostart?.detail ?? "Checking…"}</p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  onClick={async () => {
+                    setIsServiceBusy(true);
+                    setError(null);
+                    try {
+                      const output = await getLidAlarmApi().installService();
+                      setMessage(output || "Service installed");
+                      await refresh();
+                    } catch (err) {
+                      setError(getErrorMessage(err, "Install failed"));
+                    } finally {
+                      setIsServiceBusy(false);
+                    }
+                  }}
+                  disabled={isServiceBusy}
+                  className="rounded-lg bg-indigo-600 px-4 py-2 hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
+                  aria-label="Install background service"
+                >
+                  Install Autostart
+                </button>
+                <button
+                  onClick={async () => {
+                    setIsServiceBusy(true);
+                    setError(null);
+                    try {
+                      const output = await getLidAlarmApi().uninstallService();
+                      setMessage(output || "Service removed");
+                      await refresh();
+                    } catch (err) {
+                      setError(getErrorMessage(err, "Uninstall failed"));
+                    } finally {
+                      setIsServiceBusy(false);
+                    }
+                  }}
+                  disabled={isServiceBusy || !autostart?.installed}
+                  className="rounded-lg bg-slate-700 px-4 py-2 hover:bg-slate-600 disabled:cursor-not-allowed disabled:opacity-60"
+                  aria-label="Remove background service"
+                >
+                  Remove Autostart
+                </button>
+                <button
+                  onClick={() => getLidAlarmApi().openConfigDir()}
+                  className="rounded-lg bg-slate-800 px-4 py-2 hover:bg-slate-700"
+                  aria-label="Open config directory"
+                >
+                  Open Config Folder
+                </button>
+              </div>
             </section>
           )}
         </main>

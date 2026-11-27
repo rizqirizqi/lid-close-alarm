@@ -129,16 +129,30 @@ function daemonBinaryPath(): string {
   return candidates[0];
 }
 
+function installResourcePath(...segments: string[]): string {
+  if (app.isPackaged) {
+    return path.join(process.resourcesPath, "install", ...segments);
+  }
+  return path.resolve(__dirname, "../../install", ...segments);
+}
+
 function linuxResetScriptPath(): string {
-  return path.resolve(__dirname, "../../install/linux/reset-security.sh");
+  return installResourcePath("linux", "reset-security.sh");
 }
 
 function macosResetScriptPath(): string {
-  return path.resolve(__dirname, "../../install/macos/reset-security.sh");
+  return installResourcePath("macos", "reset-security.sh");
 }
 
 function windowsResetScriptPath(): string {
-  return path.resolve(__dirname, "../../install/windows/reset-security.ps1");
+  return installResourcePath("windows", "reset-security.ps1");
+}
+
+interface AutostartStatus {
+  installed: boolean;
+  enabled: boolean;
+  active: boolean;
+  detail: string;
 }
 
 function sleep(ms: number): Promise<void> {
@@ -671,33 +685,165 @@ async function runAdminReset(): Promise<string> {
   throw new Error("Unsupported platform");
 }
 
-function runInstallScript(): Promise<string> {
-  const platform = process.platform;
-  let scriptPath = "";
-  if (platform === "linux") {
-    scriptPath = path.resolve(__dirname, "../../install/linux/install.sh");
-  } else if (platform === "darwin") {
-    scriptPath = path.resolve(__dirname, "../../install/macos/install.sh");
-  } else if (platform === "win32") {
-    scriptPath = path.resolve(__dirname, "../../install/windows/install-task.ps1");
-  } else {
-    return Promise.reject(new Error("Unsupported platform"));
+function runPlatformScript(scriptPath: string, extraArgs: string[] = []): Promise<string> {
+  if (!fs.existsSync(scriptPath)) {
+    return Promise.reject(new Error(`Script not found at ${scriptPath}`));
   }
 
   return new Promise((resolve, reject) => {
-    if (platform === "win32") {
-      execFile("powershell", ["-ExecutionPolicy", "Bypass", "-File", scriptPath, daemonBinaryPath()], (error, stdout, stderr) => {
-        if (error) reject(new Error(stderr || error.message));
-        else resolve(stdout);
-      });
+    if (process.platform === "win32") {
+      execFile(
+        "powershell",
+        ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", scriptPath, ...extraArgs],
+        (error, stdout, stderr) => {
+          if (error) reject(new Error(stderr || error.message));
+          else resolve(stdout.trim());
+        },
+      );
       return;
     }
 
-    execFile("bash", [scriptPath, daemonBinaryPath()], (error, stdout, stderr) => {
+    execFile("bash", [scriptPath, ...extraArgs], (error, stdout, stderr) => {
       if (error) reject(new Error(stderr || error.message));
-      else resolve(stdout);
+      else resolve(stdout.trim());
     });
   });
+}
+
+function runInstallScript(): Promise<string> {
+  if (process.platform === "linux") {
+    return runPlatformScript(installResourcePath("linux", "install.sh"), [daemonBinaryPath()]);
+  }
+  if (process.platform === "darwin") {
+    return runPlatformScript(installResourcePath("macos", "install.sh"), [daemonBinaryPath()]);
+  }
+  if (process.platform === "win32") {
+    return runPlatformScript(installResourcePath("windows", "install-task.ps1"), [daemonBinaryPath()]);
+  }
+  return Promise.reject(new Error("Unsupported platform"));
+}
+
+function runUninstallScript(): Promise<string> {
+  if (process.platform === "linux") {
+    return runPlatformScript(installResourcePath("linux", "uninstall.sh"));
+  }
+  if (process.platform === "darwin") {
+    return runPlatformScript(installResourcePath("macos", "uninstall.sh"));
+  }
+  if (process.platform === "win32") {
+    return runPlatformScript(installResourcePath("windows", "uninstall-task.ps1"));
+  }
+  return Promise.reject(new Error("Unsupported platform"));
+}
+
+async function getAutostartStatus(): Promise<AutostartStatus> {
+  if (process.platform === "linux") {
+    const servicePath = path.join(os.homedir(), ".config", "systemd", "user", "lid-close-alarm.service");
+    const binaryPath = path.join(os.homedir(), ".local", "bin", "lid-close-alarm-daemon");
+    const unitExists = fs.existsSync(servicePath);
+    const binaryExists = fs.existsSync(binaryPath);
+    let enabled = false;
+    let active = false;
+
+    try {
+      enabled = (await runCommand("systemctl", ["--user", "is-enabled", "lid-close-alarm.service"])) === "enabled";
+    } catch {
+      enabled = false;
+    }
+
+    try {
+      active = (await runCommand("systemctl", ["--user", "is-active", "lid-close-alarm.service"])) === "active";
+    } catch {
+      active = false;
+    }
+
+    const installed = unitExists && binaryExists;
+    return {
+      installed,
+      enabled,
+      active,
+      detail: installed
+        ? `systemd ${enabled ? "enabled" : "installed"}; ${active ? "running" : "not running"}`
+        : "Autostart not installed",
+    };
+  }
+
+  if (process.platform === "darwin") {
+    const plistPath = path.join(os.homedir(), "Library", "LaunchAgents", "com.lidclosealarm.daemon.plist");
+    const binaryPath = path.join(os.homedir(), ".local", "bin", "lid-close-alarm-daemon");
+    const installed = fs.existsSync(plistPath) && fs.existsSync(binaryPath);
+    let active = false;
+
+    try {
+      const list = await runCommand("launchctl", ["list"]);
+      active = list.includes("com.lidclosealarm.daemon");
+    } catch {
+      active = false;
+    }
+
+    return {
+      installed,
+      enabled: installed,
+      active,
+      detail: installed
+        ? `launchd agent installed; ${active ? "loaded" : "not loaded"}`
+        : "Autostart not installed",
+    };
+  }
+
+  if (process.platform === "win32") {
+    const installDir = path.join(process.env.LOCALAPPDATA ?? "", "LidCloseAlarm");
+    const binaryPath = path.join(installDir, "lid-close-alarm-daemon.exe");
+    let taskExists = false;
+    let active = false;
+
+    try {
+      const output = await runCommand("powershell", [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-Command",
+        "$t = Get-ScheduledTask -TaskName 'LidCloseAlarmDaemon' -ErrorAction SilentlyContinue; if (-not $t) { exit 1 }; Write-Output $t.State",
+      ]);
+      taskExists = true;
+      active = output.trim().toLowerCase() === "running";
+    } catch {
+      taskExists = false;
+    }
+
+    const installed = taskExists && fs.existsSync(binaryPath);
+    return {
+      installed,
+      enabled: taskExists,
+      active,
+      detail: installed
+        ? `Task Scheduler registered; ${active ? "running" : "not running"}`
+        : "Autostart not installed",
+    };
+  }
+
+  return {
+    installed: false,
+    enabled: false,
+    active: false,
+    detail: "Unsupported platform",
+  };
+}
+
+async function ensureAutostartInstalled(): Promise<{ ok: boolean; message: string }> {
+  try {
+    const status = await getAutostartStatus();
+    if (status.installed && status.enabled) {
+      return { ok: true, message: status.detail };
+    }
+    const output = await runInstallScript();
+    return { ok: true, message: output || "Autostart installed" };
+  } catch (error) {
+    return {
+      ok: false,
+      message: error instanceof Error ? error.message : String(error),
+    };
+  }
 }
 
 app.whenReady().then(async () => {
@@ -817,6 +963,9 @@ app.whenReady().then(async () => {
   });
 
   ipcMain.handle("daemon:install", async () => runInstallScript());
+  ipcMain.handle("daemon:uninstall", async () => runUninstallScript());
+  ipcMain.handle("daemon:autostart-status", async () => getAutostartStatus());
+  ipcMain.handle("daemon:ensure-autostart", async () => ensureAutostartInstalled());
   ipcMain.handle("app:paths", () => ({ configDir: configDir(), configPath: configPath(), daemonBinary: daemonBinaryPath() }));
   ipcMain.handle("app:open-config-dir", () => shell.openPath(configDir()));
 

@@ -15,6 +15,9 @@ contextBridge.exposeInMainWorld("lidAlarm", {
   simulateLidClose: () => ipcRenderer.invoke("daemon:simulate-lid-close"),
   resetPasswordWithAdmin: () => ipcRenderer.invoke("daemon:reset-password-admin"),
   installService: () => ipcRenderer.invoke("daemon:install"),
+  uninstallService: () => ipcRenderer.invoke("daemon:uninstall"),
+  getAutostartStatus: () => ipcRenderer.invoke("daemon:autostart-status"),
+  ensureAutostart: () => ipcRenderer.invoke("daemon:ensure-autostart"),
   getPaths: () => ipcRenderer.invoke("app:paths"),
   openConfigDir: () => ipcRenderer.invoke("app:open-config-dir"),
 });

@@ -16,6 +16,13 @@ export interface PublicConfig {
   password_is_set: boolean;
 }
 
+export interface AutostartStatus {
+  installed: boolean;
+  enabled: boolean;
+  active: boolean;
+  detail: string;
+}
+
 export interface LidAlarmApi {
   startDaemon: () => Promise<DaemonStatus>;
   stopDaemon: () => Promise<{ ok: boolean }>;
@@ -31,6 +38,9 @@ export interface LidAlarmApi {
   simulateLidClose: () => Promise<void>;
   resetPasswordWithAdmin: () => Promise<string>;
   installService: () => Promise<string>;
+  uninstallService: () => Promise<string>;
+  getAutostartStatus: () => Promise<AutostartStatus>;
+  ensureAutostart: () => Promise<{ ok: boolean; message: string }>;
   getPaths: () => Promise<{ configDir: string; configPath: string; daemonBinary: string }>;
   openConfigDir: () => Promise<string>;
 }
