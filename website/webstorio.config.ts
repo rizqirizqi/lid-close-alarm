@@ -8,7 +8,7 @@ export default defineConfig({
   name: "Lid Close Alarm",
   subdomain: "lid-close-alarm",
   description: DESCRIPTION,
-  compatibilityDate: "2026-07-30",
+  compatibilityDate: "2026-11-27",
   schemasDir: "schemas",
   features: {
     header: true,
@@ -20,6 +20,10 @@ export default defineConfig({
     user_authentication: false,
     app_data: false,
     webstorio_badge: true,
+  },
+  store: {
+    currency: "USD",
+    defaultReturnPath: "/download",
   },
   branding: {
     colors: {

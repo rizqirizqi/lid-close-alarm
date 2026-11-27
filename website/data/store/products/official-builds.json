@@ -1,5 +1,5 @@
 {
-  "id": "prod-official-builds",
+  "id": "4da09be0-e8db-4c37-915b-76ed67df344d",
   "slug": "official-builds",
   "status": "published",
   "name": "Official Builds",
@@ -9,6 +9,29 @@
   "sku": "LCA-OFFICIAL-BUILDS",
   "stockQuantity": null,
   "imagesJson": ["/assets/dashboard-protected.jpg"],
+  "autoFulfillOnPaid": true,
+  "deliverablesJson": [
+    {
+      "url": "https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.0/LidCloseAlarm-0.1.0-linux-x86_64.AppImage",
+      "filename": "LidCloseAlarm-0.1.0-linux-x86_64.AppImage",
+      "mimeType": "application/octet-stream"
+    },
+    {
+      "url": "https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.0/LidCloseAlarm-0.1.0-linux-amd64.deb",
+      "filename": "LidCloseAlarm-0.1.0-linux-amd64.deb",
+      "mimeType": "application/vnd.debian.binary-package"
+    },
+    {
+      "url": "https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.0/LidCloseAlarm-0.1.0-win-x64.exe",
+      "filename": "LidCloseAlarm-0.1.0-win-x64.exe",
+      "mimeType": "application/vnd.microsoft.portable-executable"
+    },
+    {
+      "url": "https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.0/LidCloseAlarm-0.1.0-mac-arm64.dmg",
+      "filename": "LidCloseAlarm-0.1.0-mac-arm64.dmg",
+      "mimeType": "application/x-apple-diskimage"
+    }
+  ],
   "dataJson": {},
   "categoryId": null
 }
