@@ -408,6 +408,21 @@ export default function App() {
                 />
                 <span>Skip alarm when docked / clamshell with external display</span>
               </label>
+              <label className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={config.override_system_volume}
+                  onChange={(e) => handleSaveConfig({ override_system_volume: e.target.checked })}
+                  aria-label="Override system volume when alarming"
+                />
+                <span>
+                  <span className="block">Override system volume when alarming</span>
+                  <span className="mt-1 block text-sm text-slate-400">
+                    Unmute and force output to 100%, then restore your previous volume and mute state when the alarm stops.
+                  </span>
+                </span>
+              </label>
             </section>
           )}
 

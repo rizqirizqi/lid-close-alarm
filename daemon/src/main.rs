@@ -220,16 +220,20 @@ async fn start_alarm(
     state.write().start_alarm();
     tracing::warn!("ALARM STARTED");
 
-    let path = {
+    let (path, should_override_volume) = {
         let mut cfg = config.write();
         cfg.volume = alarm::ALARM_VOLUME;
         cfg.save().context("failed to save alarm volume")?;
-        cfg.resolve_sound_path()
+        (cfg.resolve_sound_path(), cfg.override_system_volume)
     };
     let config_clone = Arc::clone(config);
 
     runtime.sleep_inhibitor = Some(SleepInhibitor::acquire()?);
-    runtime.system_volume = Some(SystemVolumeGuard::maximize()?);
+    runtime.system_volume = if should_override_volume {
+        Some(SystemVolumeGuard::maximize()?)
+    } else {
+        None
+    };
 
     alarm
         .lock()

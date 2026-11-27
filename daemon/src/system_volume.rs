@@ -3,16 +3,29 @@ use std::process::Command;
 use tracing::warn;
 
 pub struct SystemVolumeGuard {
-    previous: Option<u8>,
+    previous_volume: Option<u8>,
+    previous_muted: Option<bool>,
 }
 
 impl SystemVolumeGuard {
     pub fn maximize() -> Result<Self> {
-        let previous = read_system_volume();
-        if let Some(level) = previous {
+        let previous_volume = read_system_volume();
+        let previous_muted = read_system_muted();
+
+        if let Some(level) = previous_volume {
             tracing::info!("saving system volume at {level}%");
         } else {
             warn!("could not read current system volume; will still try to set 100%");
+        }
+
+        if let Some(muted) = previous_muted {
+            tracing::info!("saving system mute state: muted={muted}");
+        }
+
+        if !set_system_muted(false) {
+            warn!("failed to unmute system audio");
+        } else {
+            tracing::info!("system audio unmuted");
         }
 
         if !set_system_volume(100) {
@@ -21,18 +34,27 @@ impl SystemVolumeGuard {
             tracing::info!("system volume set to 100%");
         }
 
-        Ok(Self { previous })
+        Ok(Self {
+            previous_volume,
+            previous_muted,
+        })
     }
 
     pub fn restore(&mut self) {
-        let Some(level) = self.previous.take() else {
-            return;
-        };
+        if let Some(level) = self.previous_volume.take() {
+            if set_system_volume(level) {
+                tracing::info!("restored system volume to {level}%");
+            } else {
+                warn!("failed to restore system volume to {level}%");
+            }
+        }
 
-        if set_system_volume(level) {
-            tracing::info!("restored system volume to {level}%");
-        } else {
-            warn!("failed to restore system volume to {level}%");
+        if let Some(muted) = self.previous_muted.take() {
+            if set_system_muted(muted) {
+                tracing::info!("restored system mute state: muted={muted}");
+            } else {
+                warn!("failed to restore system mute state: muted={muted}");
+            }
         }
     }
 }
@@ -80,6 +102,45 @@ fn set_system_volume(percent: u8) -> bool {
     #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
     {
         let _ = percent;
+        false
+    }
+}
+
+fn read_system_muted() -> Option<bool> {
+    #[cfg(target_os = "linux")]
+    {
+        return linux_read_muted();
+    }
+    #[cfg(target_os = "macos")]
+    {
+        return macos_read_muted();
+    }
+    #[cfg(target_os = "windows")]
+    {
+        return windows_read_muted();
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+    {
+        None
+    }
+}
+
+fn set_system_muted(muted: bool) -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        return linux_set_muted(muted);
+    }
+    #[cfg(target_os = "macos")]
+    {
+        return macos_set_muted(muted);
+    }
+    #[cfg(target_os = "windows")]
+    {
+        return windows_set_muted(muted);
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+    {
+        let _ = muted;
         false
     }
 }
@@ -165,6 +226,79 @@ fn linux_set_volume(percent: u8) -> bool {
         .is_ok_and(|status| status.success())
 }
 
+#[cfg(target_os = "linux")]
+fn linux_read_muted() -> Option<bool> {
+    if let Ok(output) = Command::new("wpctl")
+        .args(["get-volume", "@DEFAULT_AUDIO_SINK@"])
+        .output()
+    {
+        if output.status.success() {
+            let text = String::from_utf8_lossy(&output.stdout).to_lowercase();
+            return Some(text.contains("[muted]"));
+        }
+    }
+
+    if let Ok(output) = Command::new("pactl")
+        .args(["get-sink-mute", "@DEFAULT_SINK@"])
+        .output()
+    {
+        if output.status.success() {
+            let text = String::from_utf8_lossy(&output.stdout).to_lowercase();
+            if text.contains("yes") {
+                return Some(true);
+            }
+            if text.contains("no") {
+                return Some(false);
+            }
+        }
+    }
+
+    if let Ok(output) = Command::new("amixer")
+        .args(["-D", "pulse", "get", "Master"])
+        .output()
+    {
+        if output.status.success() {
+            let text = String::from_utf8_lossy(&output.stdout).to_lowercase();
+            if text.contains("[off]") {
+                return Some(true);
+            }
+            if text.contains("[on]") {
+                return Some(false);
+            }
+        }
+    }
+
+    None
+}
+
+#[cfg(target_os = "linux")]
+fn linux_set_muted(muted: bool) -> bool {
+    let mute_arg = if muted { "1" } else { "0" };
+
+    if Command::new("wpctl")
+        .args(["set-mute", "@DEFAULT_AUDIO_SINK@", mute_arg])
+        .status()
+        .is_ok_and(|status| status.success())
+    {
+        return true;
+    }
+
+    let pactl_arg = if muted { "1" } else { "0" };
+    if Command::new("pactl")
+        .args(["set-sink-mute", "@DEFAULT_SINK@", pactl_arg])
+        .status()
+        .is_ok_and(|status| status.success())
+    {
+        return true;
+    }
+
+    let amixer_arg = if muted { "mute" } else { "unmute" };
+    Command::new("amixer")
+        .args(["-D", "pulse", "sset", "Master", amixer_arg])
+        .status()
+        .is_ok_and(|status| status.success())
+}
+
 #[cfg(target_os = "macos")]
 fn macos_read_volume() -> Option<u8> {
     let output = Command::new("osascript")
@@ -185,6 +319,33 @@ fn macos_read_volume() -> Option<u8> {
 #[cfg(target_os = "macos")]
 fn macos_set_volume(percent: u8) -> bool {
     let script = format!("set volume output volume {percent}");
+    Command::new("osascript")
+        .args(["-e", &script])
+        .status()
+        .is_ok_and(|status| status.success())
+}
+
+#[cfg(target_os = "macos")]
+fn macos_read_muted() -> Option<bool> {
+    let output = Command::new("osascript")
+        .args(["-e", "output muted of (get volume settings)"])
+        .output()
+        .ok()?;
+
+    if !output.status.success() {
+        return None;
+    }
+
+    match String::from_utf8_lossy(&output.stdout).trim() {
+        "true" => Some(true),
+        "false" => Some(false),
+        _ => None,
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn macos_set_muted(muted: bool) -> bool {
+    let script = format!("set volume output muted {muted}");
     Command::new("osascript")
         .args(["-e", &script])
         .status()
@@ -212,6 +373,8 @@ public interface IAudioEndpointVolume {
     int NotImpl1(); int NotImpl2(); int NotImpl3(); int NotImpl4();
     int SetMasterVolumeLevelScalar(float fLevel, System.Guid pguidEventContext);
     int GetMasterVolumeLevelScalar(out float pfLevel);
+    int SetMute([MarshalAs(UnmanagedType.Bool)] bool bMute, System.Guid pguidEventContext);
+    int GetMute(out bool pbMute);
 }
 public static class AudioVolume {
     static Guid IID_IAudioEndpointVolume = new Guid("5CDF2C82-841E-4546-9722-0CF74078229A");
@@ -233,6 +396,15 @@ public static class AudioVolume {
         float level = Math.Max(0f, Math.Min(1f, percent / 100f));
         Guid guid = Guid.Empty;
         Marshal.ThrowExceptionForHR(GetVolumeControl().SetMasterVolumeLevelScalar(level, guid));
+    }
+    public static bool GetMuted() {
+        bool muted;
+        Marshal.ThrowExceptionForHR(GetVolumeControl().GetMute(out muted));
+        return muted;
+    }
+    public static void SetMuted(bool muted) {
+        Guid guid = Guid.Empty;
+        Marshal.ThrowExceptionForHR(GetVolumeControl().SetMute(muted, guid));
     }
 }
 "@ -ErrorAction Stop
@@ -262,6 +434,37 @@ fn windows_read_volume() -> Option<u8> {
 fn windows_set_volume(percent: u8) -> bool {
     let script = format!(
         "{WINDOWS_VOLUME_SCRIPT}\n[AudioVolume]::SetPercent({percent})"
+    );
+    Command::new("powershell")
+        .args(["-NoProfile", "-Command", &script])
+        .status()
+        .is_ok_and(|status| status.success())
+}
+
+#[cfg(target_os = "windows")]
+fn windows_read_muted() -> Option<bool> {
+    let script = format!("{WINDOWS_VOLUME_SCRIPT}\n[AudioVolume]::GetMuted()");
+    let output = Command::new("powershell")
+        .args(["-NoProfile", "-Command", &script])
+        .output()
+        .ok()?;
+
+    if !output.status.success() {
+        return None;
+    }
+
+    match String::from_utf8_lossy(&output.stdout).trim() {
+        "True" | "true" => Some(true),
+        "False" | "false" => Some(false),
+        _ => None,
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn windows_set_muted(muted: bool) -> bool {
+    let muted_literal = if muted { "$true" } else { "$false" };
+    let script = format!(
+        "{WINDOWS_VOLUME_SCRIPT}\n[AudioVolume]::SetMuted({muted_literal})"
     );
     Command::new("powershell")
         .args(["-NoProfile", "-Command", &script])

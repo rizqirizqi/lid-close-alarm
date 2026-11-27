@@ -13,6 +13,7 @@ export interface PublicConfig {
   volume: number;
   sound_path: string | null;
   skip_when_docked: boolean;
+  override_system_volume: boolean;
   password_is_set: boolean;
 }
 

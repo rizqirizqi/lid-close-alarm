@@ -22,6 +22,8 @@ pub struct AppConfig {
     pub sound_path: Option<String>,
     #[serde(default = "default_skip_when_docked")]
     pub skip_when_docked: bool,
+    #[serde(default = "default_override_system_volume")]
+    pub override_system_volume: bool,
     #[serde(default)]
     pub password_hash: Option<String>,
     #[serde(default)]
@@ -42,6 +44,10 @@ fn default_skip_when_docked() -> bool {
     true
 }
 
+fn default_override_system_volume() -> bool {
+    true
+}
+
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
@@ -49,6 +55,7 @@ impl Default for AppConfig {
             volume: default_volume(),
             sound_path: None,
             skip_when_docked: default_skip_when_docked(),
+            override_system_volume: default_override_system_volume(),
             password_hash: None,
             ipc_token: None,
             ipc_port: None,
@@ -235,6 +242,7 @@ pub struct PublicConfig {
     pub volume: f32,
     pub sound_path: Option<String>,
     pub skip_when_docked: bool,
+    pub override_system_volume: bool,
     pub password_is_set: bool,
 }
 
@@ -245,6 +253,7 @@ impl From<&AppConfig> for PublicConfig {
             volume: config.volume,
             sound_path: config.sound_path.clone(),
             skip_when_docked: config.skip_when_docked,
+            override_system_volume: config.override_system_volume,
             password_is_set: config.password_is_set(),
         }
     }

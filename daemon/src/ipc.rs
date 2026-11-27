@@ -49,6 +49,7 @@ pub struct UpdateConfigRequest {
     pub volume: Option<f32>,
     pub sound_path: Option<Option<String>>,
     pub skip_when_docked: Option<bool>,
+    pub override_system_volume: Option<bool>,
 }
 
 #[derive(Deserialize)]
@@ -162,6 +163,9 @@ async fn update_config(
         }
         if let Some(skip) = body.skip_when_docked {
             config.skip_when_docked = skip;
+        }
+        if let Some(override_system_volume) = body.override_system_volume {
+            config.override_system_volume = override_system_volume;
         }
         config.save().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     }

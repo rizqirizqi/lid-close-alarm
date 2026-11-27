@@ -51,6 +51,7 @@ interface PublicConfig {
   volume: number;
   sound_path: string | null;
   skip_when_docked: boolean;
+  override_system_volume: boolean;
   password_is_set: boolean;
 }
 
@@ -59,6 +60,7 @@ const DEFAULT_PUBLIC_CONFIG: PublicConfig = {
   volume: 1,
   sound_path: null,
   skip_when_docked: true,
+  override_system_volume: true,
   password_is_set: false,
 };
 
