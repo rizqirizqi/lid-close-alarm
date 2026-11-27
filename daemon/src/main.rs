@@ -137,6 +137,9 @@ async fn main() -> Result<()> {
             _ = tokio::time::sleep(Duration::from_millis(100)) => {
                 state.write().tick_cooldown();
                 sync_unlock_ownership(&state, &mut runtime);
+                if let Some(guard) = runtime.system_volume.as_mut() {
+                    guard.enforce();
+                }
                 poll_unlock_result(&state, &config, &alarm, &mut runtime).await?;
             }
         }

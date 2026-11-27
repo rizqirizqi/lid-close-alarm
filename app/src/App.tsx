@@ -436,7 +436,7 @@ export default function App() {
                   <span>
                     <span className="block">Override system volume when alarming</span>
                     <span className="mt-1 block text-sm text-slate-400">
-                      Alarm always unmutes first. When enabled, also force output to the level below, then restore your previous volume and mute state when the alarm stops.
+                      Alarm always unmutes and blocks mute while sounding. When enabled, also locks output to the level below (re-applies if changed), then restores your previous volume and mute state when the alarm stops.
                     </span>
                   </span>
                 </label>

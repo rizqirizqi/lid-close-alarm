@@ -1,17 +1,24 @@
 use anyhow::Result;
 use std::process::Command;
+use std::time::{Duration, Instant};
 use tracing::warn;
+
+const ENFORCE_INTERVAL: Duration = Duration::from_millis(250);
 
 pub struct SystemVolumeGuard {
     previous_volume: Option<u8>,
     previous_muted: Option<bool>,
+    hold_volume: Option<u8>,
+    last_enforce_at: Instant,
 }
 
 impl SystemVolumeGuard {
     /// Always unmutes first. When `override_percent` is set, also forces that volume level.
+    /// While the guard is alive, [`Self::enforce`] keeps mute/volume locked for the alarm.
     pub fn prepare(override_percent: Option<u8>) -> Result<Self> {
         let previous_volume = read_system_volume();
         let previous_muted = read_system_muted();
+        let mut hold_volume = None;
         let mut did_override_volume = false;
 
         if previous_muted == Some(true) {
@@ -24,6 +31,7 @@ impl SystemVolumeGuard {
 
         if let Some(percent) = override_percent {
             let target = percent.clamp(1, 100);
+            hold_volume = Some(target);
             if let Some(level) = previous_volume {
                 tracing::info!("saving system volume at {level}%");
             } else {
@@ -45,10 +53,49 @@ impl SystemVolumeGuard {
                 None
             },
             previous_muted,
+            hold_volume,
+            last_enforce_at: Instant::now(),
         })
     }
 
+    /// Re-apply unmute (and optional volume hold) if the user changes them during an alarm.
+    pub fn enforce(&mut self) {
+        if self.last_enforce_at.elapsed() < ENFORCE_INTERVAL {
+            return;
+        }
+        self.last_enforce_at = Instant::now();
+
+        if read_system_muted() == Some(true) {
+            tracing::info!("system audio was muted during alarm; unmuting");
+            if !set_system_muted(false) {
+                warn!("failed to unmute system audio during alarm");
+            }
+        }
+
+        let Some(target) = self.hold_volume else {
+            return;
+        };
+
+        match read_system_volume() {
+            Some(level) if level == target => {}
+            current => {
+                if let Some(level) = current {
+                    tracing::info!(
+                        "system volume changed to {level}% during alarm; restoring {target}%"
+                    );
+                } else {
+                    tracing::info!("system volume drifted during alarm; restoring {target}%");
+                }
+                if !set_system_volume(target) {
+                    warn!("failed to restore alarm volume to {target}%");
+                }
+            }
+        }
+    }
+
     pub fn restore(&mut self) {
+        self.hold_volume = None;
+
         if let Some(level) = self.previous_volume.take() {
             if set_system_volume(level) {
                 tracing::info!("restored system volume to {level}%");
