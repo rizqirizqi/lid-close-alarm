@@ -6,6 +6,7 @@ import {
   downloadUrlWithToken,
   GITHUB_URL,
   OFFICIAL_BUILDS_SLUG,
+  SETUP_URL,
 } from "../components/site";
 import {
   ensureOfficialBuildsInCart,
@@ -165,6 +166,12 @@ export default function Page() {
     }
   }
 
+  function handleInstallerDownload() {
+    window.setTimeout(() => {
+      window.location.assign(SETUP_URL);
+    }, 400);
+  }
+
   const deliverables: OrderDeliverable[] = order?.deliverables ?? [];
   const isFulfilled = order?.status === "fulfilled";
   const isPendingPayment = order?.status === "pending";
@@ -262,30 +269,44 @@ export default function Page() {
               )}
 
               {isFulfilled && deliverables.length > 0 && (
-                <ul className="grid gap-4">
-                  {deliverables.map((file) => (
-                    <li key={file.id}>
-                      <a
-                        href={file.url}
-                        className={`flex min-h-16 items-center justify-between gap-4 rounded-xl border border-white/15 bg-white/[0.03] px-5 py-4 text-brand-text no-underline transition-colors hover:border-brand-primary/50 ${FOCUS}`}
-                        aria-label={`Download ${file.filename}`}
-                      >
-                        <div>
-                          <p className="font-brand-primary text-lg font-medium tracking-[-0.02em]">
-                            {file.filename}
-                          </p>
-                          <p className="mt-0.5 text-sm text-white/50">
-                            {file.mimeType || "Installer"}
-                          </p>
-                        </div>
-                        <span className="inline-flex items-center gap-2 text-sm font-medium text-brand-primary">
-                          <Download className="size-4" aria-hidden="true" />
-                          Download
-                        </span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
+                <div className="space-y-6">
+                  <ul className="grid gap-4">
+                    {deliverables.map((file) => (
+                      <li key={file.id}>
+                        <a
+                          href={file.url}
+                          onClick={handleInstallerDownload}
+                          className={`flex min-h-16 items-center justify-between gap-4 rounded-xl border border-white/15 bg-white/[0.03] px-5 py-4 text-brand-text no-underline transition-colors hover:border-brand-primary/50 ${FOCUS}`}
+                          aria-label={`Download ${file.filename}`}
+                        >
+                          <div>
+                            <p className="font-brand-primary text-lg font-medium tracking-[-0.02em]">
+                              {file.filename}
+                            </p>
+                            <p className="mt-0.5 text-sm text-white/50">
+                              {file.mimeType || "Installer"}
+                            </p>
+                          </div>
+                          <span className="inline-flex items-center gap-2 text-sm font-medium text-brand-primary">
+                            <Download className="size-4" aria-hidden="true" />
+                            Download
+                          </span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                  <a
+                    href={SETUP_URL}
+                    className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-brand-primary px-5 text-sm font-semibold text-brand-bg no-underline hover:opacity-90 sm:w-auto ${FOCUS}`}
+                  >
+                    Continue to setup
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </a>
+                  <p className="text-sm text-white/50">
+                    After the download starts, we open first-time setup and
+                    power settings.
+                  </p>
+                </div>
               )}
 
               <p className="text-sm text-white/45">

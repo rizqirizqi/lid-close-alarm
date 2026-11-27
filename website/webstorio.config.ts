@@ -80,6 +80,21 @@ export default defineConfig({
       },
     },
     {
+      file: "pages/setup.tsx",
+      slug: "/setup",
+      title: "Setup — Lid Close Alarm",
+      type: "static",
+      seo: {
+        title: "First-time setup & power settings — Lid Close Alarm",
+        description:
+          "Arm protection in four steps and set lid-close power settings so the alarm keeps sounding on Linux, Windows, and macOS.",
+        keywords:
+          "lid close alarm setup, laptop power settings, prevent sleep lid close, first time setup",
+        ogImage: "assets/dashboard-protected.jpg",
+      },
+    },
+
+    {
       file: "pages/store-products.tsx",
       slug: "store/products",
       title: "Products",

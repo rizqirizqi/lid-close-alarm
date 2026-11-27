@@ -11,7 +11,7 @@ import {
   DOWNLOAD_URL,
   GITHUB_URL,
   OFFICIAL_PLAN,
-  SITE_NAME,
+  SETUP_URL,
   TAGLINE,
 } from "../components/site";
 
@@ -373,6 +373,21 @@ function GetBuilds() {
               <dd className="mt-2 text-sm leading-6 text-white/60">
                 The code stays open. Ready-to-run Official Builds are the paid
                 option that also helps fund the project.
+              </dd>
+            </div>
+            <div>
+              <dt className="font-medium text-brand-text">
+                Will it work if my laptop suspends on lid close?
+              </dt>
+              <dd className="mt-2 text-sm leading-6 text-white/60">
+                Maybe not reliably. Set lid-close to Do nothing — see{" "}
+                <a
+                  href={SETUP_URL}
+                  className="text-brand-secondary no-underline hover:underline"
+                >
+                  first-time setup and power settings
+                </a>
+                .
               </dd>
             </div>
           </dl>

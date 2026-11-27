@@ -2,6 +2,7 @@ import {
   CHECKOUT_URL,
   GITHUB_URL,
   PRICING_HASH,
+  SETUP_URL,
   SITE_NAME,
   TAGLINE,
 } from "./site";
@@ -24,6 +25,12 @@ export default function Footer() {
             className="text-white/65 no-underline hover:text-brand-text"
           >
             Buy
+          </a>
+          <a
+            href={SETUP_URL}
+            className="text-white/65 no-underline hover:text-brand-text"
+          >
+            Setup
           </a>
           <a
             href={PRICING_HASH}
