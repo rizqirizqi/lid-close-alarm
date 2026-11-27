@@ -9,7 +9,7 @@ mod unlock_ui;
 use anyhow::{Context, Result};
 use clap::Parser;
 use config::AppConfig;
-use ipc::{AppContext, DaemonEvent};
+use ipc::{external_unlock_is_claimed, AppContext, DaemonEvent};
 use parking_lot::RwLock;
 use platform::{LidEvent, PlatformEvent, PlatformMonitor, SleepInhibitor};
 use state::StateMachine;
@@ -34,7 +34,7 @@ struct Cli {
     simulate_lid_close: bool,
 }
 
-fn external_unlock_ui() -> bool {
+fn external_unlock_env() -> bool {
     matches!(
         std::env::var("LID_CLOSE_ALARM_EXTERNAL_UNLOCK").as_deref(),
         Ok("1") | Ok("true") | Ok("TRUE")
@@ -45,6 +45,14 @@ struct RuntimeHandles {
     sleep_inhibitor: Option<SleepInhibitor>,
     system_volume: Option<SystemVolumeGuard>,
     unlock_ui: Option<UnlockUiController>,
+    external_unlock_until_ms: Arc<std::sync::atomic::AtomicU64>,
+    last_external_unlock: bool,
+}
+
+impl RuntimeHandles {
+    fn uses_external_unlock(&self) -> bool {
+        external_unlock_env() || external_unlock_is_claimed(&self.external_unlock_until_ms)
+    }
 }
 
 #[tokio::main]
@@ -76,10 +84,13 @@ async fn main() -> Result<()> {
         }
     }
 
+    let external_unlock_until_ms = Arc::new(std::sync::atomic::AtomicU64::new(0));
+
     let ctx = AppContext {
         config: Arc::clone(&config),
         state: Arc::clone(&state),
         events: event_tx.clone(),
+        external_unlock_until_ms: Arc::clone(&external_unlock_until_ms),
     };
 
     let ipc_ctx = ctx.clone();
@@ -93,7 +104,16 @@ async fn main() -> Result<()> {
         sleep_inhibitor: None,
         system_volume: None,
         unlock_ui: None,
+        external_unlock_until_ms,
+        last_external_unlock: external_unlock_env(),
     };
+
+    if !external_unlock_env() {
+        let verify_config = Arc::clone(&config);
+        runtime.unlock_ui = Some(unlock_ui::spawn_unlock_ui(move |password| {
+            verify_config.read().verify_password(password)
+        }));
+    }
 
     if cli.simulate_lid_close {
         let _ = event_tx.send(DaemonEvent::SimulateLidClose);
@@ -116,6 +136,7 @@ async fn main() -> Result<()> {
             }
             _ = tokio::time::sleep(Duration::from_millis(100)) => {
                 state.write().tick_cooldown();
+                sync_unlock_ownership(&state, &mut runtime);
                 poll_unlock_result(&state, &config, &alarm, &mut runtime).await?;
             }
         }
@@ -230,7 +251,6 @@ async fn start_alarm(
             config::clamp_override_volume_percent(cfg.override_volume_percent),
         )
     };
-    let config_clone = Arc::clone(config);
 
     runtime.sleep_inhibitor = Some(SleepInhibitor::acquire()?);
     runtime.system_volume = Some(SystemVolumeGuard::prepare(
@@ -243,15 +263,35 @@ async fn start_alarm(
         .start_loop(&path, alarm::ALARM_VOLUME)
         .context("failed to start alarm audio")?;
 
-    if !external_unlock_ui() {
-        let verify_config = Arc::clone(&config_clone);
-        runtime.unlock_ui = Some(unlock_ui::spawn_unlock_ui(move |password| {
-            verify_config.read().verify_password(password)
-        }));
-        runtime.unlock_ui.as_ref().map(|ui| ui.show());
+    if !runtime.uses_external_unlock() {
+        if let Some(ui) = &runtime.unlock_ui {
+            ui.show();
+        }
     }
+    runtime.last_external_unlock = runtime.uses_external_unlock();
 
     Ok(())
+}
+
+fn sync_unlock_ownership(state: &Arc<RwLock<StateMachine>>, runtime: &mut RuntimeHandles) {
+    let external = runtime.uses_external_unlock();
+    if external == runtime.last_external_unlock {
+        return;
+    }
+    runtime.last_external_unlock = external;
+
+    let Some(ui) = &runtime.unlock_ui else {
+        return;
+    };
+
+    if external {
+        ui.hide();
+        return;
+    }
+
+    if state.read().is_alarming() {
+        ui.show();
+    }
 }
 
 async fn stop_alarm(
@@ -267,7 +307,7 @@ async fn stop_alarm(
     alarm.lock().stop();
     runtime.sleep_inhibitor = None;
     runtime.system_volume = None;
-    if let Some(ui) = runtime.unlock_ui.take() {
+    if let Some(ui) = &runtime.unlock_ui {
         ui.hide();
     }
 

@@ -20,6 +20,35 @@ pub struct AppContext {
     pub config: Arc<RwLock<AppConfig>>,
     pub state: Arc<RwLock<StateMachine>>,
     pub events: mpsc::UnboundedSender<DaemonEvent>,
+    /// Monotonic millis deadline; 0 means no external unlock claim.
+    pub external_unlock_until_ms: Arc<std::sync::atomic::AtomicU64>,
+}
+
+pub const EXTERNAL_UNLOCK_CLAIM_TTL_MS: u64 = 3_000;
+
+pub fn external_unlock_is_claimed(until_ms: &std::sync::atomic::AtomicU64) -> bool {
+    let until = until_ms.load(std::sync::atomic::Ordering::SeqCst);
+    if until == 0 {
+        return false;
+    }
+    current_millis() < until
+}
+
+pub fn refresh_external_unlock_claim(until_ms: &std::sync::atomic::AtomicU64) {
+    let deadline = current_millis().saturating_add(EXTERNAL_UNLOCK_CLAIM_TTL_MS);
+    until_ms.store(deadline, std::sync::atomic::Ordering::SeqCst);
+}
+
+pub fn clear_external_unlock_claim(until_ms: &std::sync::atomic::AtomicU64) {
+    until_ms.store(0, std::sync::atomic::Ordering::SeqCst);
+}
+
+fn current_millis() -> u64 {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
 }
 
 #[derive(Debug)]
@@ -103,6 +132,8 @@ pub async fn start_server(ctx: AppContext, port: u16) -> Result<()> {
         .route("/disable-protection", post(disable_protection))
         .route("/test-alarm", post(test_alarm))
         .route("/simulate-lid-close", post(simulate_lid_close))
+        .route("/external-unlock/claim", post(claim_external_unlock))
+        .route("/external-unlock/release", post(release_external_unlock))
         .layer(axum::middleware::from_fn_with_state(
             ctx.clone(),
             auth_middleware,
@@ -256,4 +287,19 @@ async fn simulate_lid_close(State(ctx): State<AppContext>) -> Result<StatusCode,
         .send(DaemonEvent::SimulateLidClose)
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     Ok(StatusCode::OK)
+}
+
+async fn claim_external_unlock(State(ctx): State<AppContext>) -> StatusCode {
+    let was_claimed = external_unlock_is_claimed(&ctx.external_unlock_until_ms);
+    refresh_external_unlock_claim(&ctx.external_unlock_until_ms);
+    if !was_claimed {
+        tracing::info!("external unlock UI claimed");
+    }
+    StatusCode::OK
+}
+
+async fn release_external_unlock(State(ctx): State<AppContext>) -> StatusCode {
+    clear_external_unlock_claim(&ctx.external_unlock_until_ms);
+    tracing::info!("external unlock UI released");
+    StatusCode::OK
 }

@@ -306,13 +306,34 @@ async function startDaemon(): Promise<void> {
   await waitForDaemonReady();
 }
 
+async function claimExternalUnlock(): Promise<void> {
+  try {
+    await daemonFetch("/external-unlock/claim", { method: "POST" });
+  } catch (error) {
+    console.error("Failed to claim external unlock UI:", error);
+  }
+}
+
+async function releaseExternalUnlock(): Promise<void> {
+  try {
+    if (!(await isDaemonReachable())) {
+      return;
+    }
+    await daemonFetch("/external-unlock/release", { method: "POST" });
+  } catch (error) {
+    console.error("Failed to release external unlock UI:", error);
+  }
+}
+
 async function ensureDaemonRunning(): Promise<boolean> {
   try {
     if (await isDaemonReachable()) {
+      await claimExternalUnlock();
       return true;
     }
 
     await startDaemon();
+    await claimExternalUnlock();
     return true;
   } catch (error) {
     console.error("Failed to ensure daemon is running:", error);
@@ -548,6 +569,7 @@ function hideUnlockWindow() {
 async function syncUnlockWindowWithDaemon() {
   try {
     const status = await daemonFetch<{ alarming: boolean }>("/status", { requireAuth: false });
+    await claimExternalUnlock();
     const alarming = Boolean(status?.alarming);
 
     if (alarming === lastAlarmingState) {
@@ -1028,7 +1050,11 @@ app.whenReady().then(async () => {
   ipcMain.handle("app:paths", () => ({ configDir: configDir(), configPath: configPath(), daemonBinary: daemonBinaryPath() }));
   ipcMain.handle("app:open-config-dir", () => shell.openPath(configDir()));
 
-  void ensureDaemonRunning();
+  void ensureDaemonRunning().then((running) => {
+    if (running) {
+      void claimExternalUnlock();
+    }
+  });
   startAlarmPolling();
 });
 
@@ -1038,5 +1064,6 @@ app.on("window-all-closed", () => {
 
 app.on("before-quit", () => {
   stopAlarmPolling();
+  void releaseExternalUnlock();
   void stopDaemon();
 });
