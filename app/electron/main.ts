@@ -306,10 +306,45 @@ async function startDaemon(): Promise<void> {
   await waitForDaemonReady();
 }
 
+async function refreshInstalledDaemonBinary(): Promise<void> {
+  if (process.platform !== "linux") {
+    return;
+  }
+
+  const source = daemonBinaryPath();
+  const destination = path.join(os.homedir(), ".local", "bin", "lid-close-alarm-daemon");
+  if (!fs.existsSync(source)) {
+    return;
+  }
+
+  fs.mkdirSync(path.dirname(destination), { recursive: true });
+  fs.copyFileSync(source, destination);
+  fs.chmodSync(destination, 0o755);
+
+  try {
+    await runCommand("systemctl", ["--user", "restart", "lid-close-alarm.service"]);
+    await waitForDaemonReady();
+  } catch (error) {
+    console.error("Failed to restart user daemon service after binary refresh:", error);
+  }
+}
+
 async function claimExternalUnlock(): Promise<void> {
   try {
-    await daemonFetch("/external-unlock/claim", { method: "POST" });
+    await daemonFetch("/external-unlock/claim", { method: "POST", requireAuth: false });
   } catch (error) {
+    const status = (error as Error & { status?: number }).status;
+    if (status === 404) {
+      console.warn("Daemon missing external unlock API; refreshing installed daemon binary");
+      try {
+        await refreshInstalledDaemonBinary();
+        await daemonFetch("/external-unlock/claim", { method: "POST", requireAuth: false });
+        return;
+      } catch (retryError) {
+        console.error("Failed to claim external unlock UI after daemon refresh:", retryError);
+        return;
+      }
+    }
     console.error("Failed to claim external unlock UI:", error);
   }
 }
@@ -319,7 +354,7 @@ async function releaseExternalUnlock(): Promise<void> {
     if (!(await isDaemonReachable())) {
       return;
     }
-    await daemonFetch("/external-unlock/release", { method: "POST" });
+    await daemonFetch("/external-unlock/release", { method: "POST", requireAuth: false });
   } catch (error) {
     console.error("Failed to release external unlock UI:", error);
   }
@@ -568,8 +603,10 @@ function hideUnlockWindow() {
 
 async function syncUnlockWindowWithDaemon() {
   try {
-    const status = await daemonFetch<{ alarming: boolean }>("/status", { requireAuth: false });
+    // Claim before status so the daemon never opens its own password dialog
+    // while Electron is about to show the unlock overlay.
     await claimExternalUnlock();
+    const status = await daemonFetch<{ alarming: boolean }>("/status", { requireAuth: false });
     const alarming = Boolean(status?.alarming);
 
     if (alarming === lastAlarmingState) {

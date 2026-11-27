@@ -18,8 +18,6 @@ argon2 = "0.5"
 axum = { version = "0.8", features = ["json"] }
 clap = { version = "4", features = ["derive"] }
 directories = "6"
-eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
-egui = "0.31"
 parking_lot = "0.12"
 rand = "0.8"
 serde = { version = "1", features = ["derive"] }

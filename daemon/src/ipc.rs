@@ -24,7 +24,7 @@ pub struct AppContext {
     pub external_unlock_until_ms: Arc<std::sync::atomic::AtomicU64>,
 }
 
-pub const EXTERNAL_UNLOCK_CLAIM_TTL_MS: u64 = 3_000;
+pub const EXTERNAL_UNLOCK_CLAIM_TTL_MS: u64 = 5_000;
 
 pub fn external_unlock_is_claimed(until_ms: &std::sync::atomic::AtomicU64) -> bool {
     let until = until_ms.load(std::sync::atomic::Ordering::SeqCst);
@@ -121,7 +121,12 @@ async fn auth_middleware(
 }
 
 pub async fn start_server(ctx: AppContext, port: u16) -> Result<()> {
-    let public_routes = Router::new().route("/status", get(get_status));
+    // Claim/release are public: local-only IPC, needed before Electron may have a token,
+    // and must never 401/404 or the daemon falls back to its own password dialog.
+    let public_routes = Router::new()
+        .route("/status", get(get_status))
+        .route("/external-unlock/claim", post(claim_external_unlock))
+        .route("/external-unlock/release", post(release_external_unlock));
 
     let protected = Router::new()
         .route("/config", get(get_config).put(update_config))
@@ -132,8 +137,6 @@ pub async fn start_server(ctx: AppContext, port: u16) -> Result<()> {
         .route("/disable-protection", post(disable_protection))
         .route("/test-alarm", post(test_alarm))
         .route("/simulate-lid-close", post(simulate_lid_close))
-        .route("/external-unlock/claim", post(claim_external_unlock))
-        .route("/external-unlock/release", post(release_external_unlock))
         .layer(axum::middleware::from_fn_with_state(
             ctx.clone(),
             auth_middleware,
