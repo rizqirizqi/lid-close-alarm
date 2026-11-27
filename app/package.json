@@ -51,6 +51,13 @@
       {
         "from": "../assets/default-alarm.wav",
         "to": "default-alarm.wav"
+      },
+      {
+        "from": "../install",
+        "to": "install",
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "publish": null,
@@ -63,6 +70,9 @@
       "executableName": "lid-close-alarm",
       "syncDesktopName": true,
       "maintainer": "Mgs. M. Rizqi Fadhlurrahman <hello@lidclosealarm.com>"
+    },
+    "deb": {
+      "afterRemove": "build/after-remove.sh"
     },
     "mac": {
       "target": [
@@ -79,7 +89,8 @@
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "include": "build/installer.nsh"
     }
   },
   "dependencies": {
