@@ -1,4 +1,4 @@
-use crate::config::{AppConfig, PublicConfig, DAEMON_VERSION};
+use crate::config::{clamp_override_volume_percent, AppConfig, PublicConfig, DAEMON_VERSION};
 use crate::state::{DaemonState, StateMachine};
 use anyhow::{Context, Result};
 use axum::{
@@ -50,6 +50,7 @@ pub struct UpdateConfigRequest {
     pub sound_path: Option<Option<String>>,
     pub skip_when_docked: Option<bool>,
     pub override_system_volume: Option<bool>,
+    pub override_volume_percent: Option<u8>,
 }
 
 #[derive(Deserialize)]
@@ -166,6 +167,9 @@ async fn update_config(
         }
         if let Some(override_system_volume) = body.override_system_volume {
             config.override_system_volume = override_system_volume;
+        }
+        if let Some(override_volume_percent) = body.override_volume_percent {
+            config.override_volume_percent = clamp_override_volume_percent(override_volume_percent);
         }
         config.save().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     }

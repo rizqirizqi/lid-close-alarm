@@ -14,6 +14,7 @@ export interface PublicConfig {
   sound_path: string | null;
   skip_when_docked: boolean;
   override_system_volume: boolean;
+  override_volume_percent: number;
   password_is_set: boolean;
 }
 

@@ -24,6 +24,8 @@ pub struct AppConfig {
     pub skip_when_docked: bool,
     #[serde(default = "default_override_system_volume")]
     pub override_system_volume: bool,
+    #[serde(default = "default_override_volume_percent")]
+    pub override_volume_percent: u8,
     #[serde(default)]
     pub password_hash: Option<String>,
     #[serde(default)]
@@ -48,6 +50,14 @@ fn default_override_system_volume() -> bool {
     true
 }
 
+fn default_override_volume_percent() -> u8 {
+    100
+}
+
+pub fn clamp_override_volume_percent(percent: u8) -> u8 {
+    percent.clamp(1, 100)
+}
+
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
@@ -56,6 +66,7 @@ impl Default for AppConfig {
             sound_path: None,
             skip_when_docked: default_skip_when_docked(),
             override_system_volume: default_override_system_volume(),
+            override_volume_percent: default_override_volume_percent(),
             password_hash: None,
             ipc_token: None,
             ipc_port: None,
@@ -126,6 +137,8 @@ impl AppConfig {
         let contents = fs::read_to_string(&path)
             .with_context(|| format!("failed to read config at {}", path.display()))?;
         let mut config: Self = toml::from_str(&contents).context("failed to parse config")?;
+        config.override_volume_percent =
+            clamp_override_volume_percent(config.override_volume_percent);
         config.ensure_ipc_token();
         Ok(config)
     }
@@ -243,6 +256,7 @@ pub struct PublicConfig {
     pub sound_path: Option<String>,
     pub skip_when_docked: bool,
     pub override_system_volume: bool,
+    pub override_volume_percent: u8,
     pub password_is_set: bool,
 }
 
@@ -254,6 +268,7 @@ impl From<&AppConfig> for PublicConfig {
             sound_path: config.sound_path.clone(),
             skip_when_docked: config.skip_when_docked,
             override_system_volume: config.override_system_volume,
+            override_volume_percent: clamp_override_volume_percent(config.override_volume_percent),
             password_is_set: config.password_is_set(),
         }
     }

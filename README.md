@@ -41,7 +41,7 @@ Lid Close Alarm is the tool I wanted for those moments. If the lid closes, a lou
 
 - Arm / disarm protection from a simple settings app
 - Looping full-volume alarm on lid close
-- Optional system volume override (unmute + 100%, restored on disarm; default on)
+- Optional system volume override (unmute + configurable %, restored on disarm; default on at 100%)
 - Skip when docked / clamshell with an external display (default on)
 - Autostart via systemd, launchd, or Windows Task Scheduler
 - Optional custom alarm sound

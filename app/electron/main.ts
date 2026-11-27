@@ -52,6 +52,7 @@ interface PublicConfig {
   sound_path: string | null;
   skip_when_docked: boolean;
   override_system_volume: boolean;
+  override_volume_percent: number;
   password_is_set: boolean;
 }
 
@@ -61,6 +62,7 @@ const DEFAULT_PUBLIC_CONFIG: PublicConfig = {
   sound_path: null,
   skip_when_docked: true,
   override_system_volume: true,
+  override_volume_percent: 100,
   password_is_set: false,
 };
 
@@ -739,6 +741,8 @@ function runUninstallScript(): Promise<string> {
 }
 
 async function getAutostartStatus(): Promise<AutostartStatus> {
+  const reachable = await isDaemonReachable();
+
   if (process.platform === "linux") {
     const servicePath = path.join(os.homedir(), ".config", "systemd", "user", "lid-close-alarm.service");
     const binaryPath = path.join(os.homedir(), ".local", "bin", "lid-close-alarm-daemon");
@@ -760,12 +764,17 @@ async function getAutostartStatus(): Promise<AutostartStatus> {
     }
 
     const installed = unitExists && binaryExists;
+    const runningLabel = active
+      ? "running"
+      : reachable
+        ? "daemon running outside systemd"
+        : "not running";
     return {
       installed,
       enabled,
       active,
       detail: installed
-        ? `systemd ${enabled ? "enabled" : "installed"}; ${active ? "running" : "not running"}`
+        ? `systemd ${enabled ? "enabled" : "installed"}; ${runningLabel}`
         : "Autostart not installed",
     };
   }
@@ -783,12 +792,13 @@ async function getAutostartStatus(): Promise<AutostartStatus> {
       active = false;
     }
 
+    const runningLabel = active ? "loaded" : reachable ? "daemon running outside launchd" : "not loaded";
     return {
       installed,
       enabled: installed,
       active,
       detail: installed
-        ? `launchd agent installed; ${active ? "loaded" : "not loaded"}`
+        ? `launchd agent installed; ${runningLabel}`
         : "Autostart not installed",
     };
   }
@@ -814,12 +824,17 @@ async function getAutostartStatus(): Promise<AutostartStatus> {
     }
 
     const installed = taskExists && fs.existsSync(binaryPath);
+    const runningLabel = active
+      ? "running"
+      : reachable
+        ? "daemon running outside Task Scheduler"
+        : "not running";
     return {
       installed,
       enabled: taskExists,
       active,
       detail: installed
-        ? `Task Scheduler registered; ${active ? "running" : "not running"}`
+        ? `Task Scheduler registered; ${runningLabel}`
         : "Autostart not installed",
     };
   }
@@ -832,13 +847,54 @@ async function getAutostartStatus(): Promise<AutostartStatus> {
   };
 }
 
+async function startInstalledAutostart(): Promise<void> {
+  if (process.platform === "linux") {
+    await runCommand("systemctl", ["--user", "start", "lid-close-alarm.service"]);
+    return;
+  }
+
+  if (process.platform === "darwin") {
+    const plistPath = path.join(os.homedir(), "Library", "LaunchAgents", "com.lidclosealarm.daemon.plist");
+    try {
+      await runCommand("launchctl", ["bootstrap", `gui/${process.getuid?.() ?? 501}`, plistPath]);
+    } catch {
+      await runCommand("launchctl", ["load", plistPath]);
+    }
+    return;
+  }
+
+  if (process.platform === "win32") {
+    await runCommand("powershell", [
+      "-NoProfile",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-Command",
+      "Start-ScheduledTask -TaskName 'LidCloseAlarmDaemon'",
+    ]);
+  }
+}
+
+async function installAutostartService(): Promise<string> {
+  await stopKnownDaemonProcesses();
+  const output = await runInstallScript();
+  await waitForDaemonReady();
+  return output;
+}
+
 async function ensureAutostartInstalled(): Promise<{ ok: boolean; message: string }> {
   try {
     const status = await getAutostartStatus();
     if (status.installed && status.enabled) {
+      if (!status.active) {
+        await stopKnownDaemonProcesses();
+        await startInstalledAutostart();
+        await waitForDaemonReady();
+        const next = await getAutostartStatus();
+        return { ok: true, message: next.detail };
+      }
       return { ok: true, message: status.detail };
     }
-    const output = await runInstallScript();
+    const output = await installAutostartService();
     return { ok: true, message: output || "Autostart installed" };
   } catch (error) {
     return {
@@ -876,7 +932,8 @@ app.whenReady().then(async () => {
       if (!(await isDaemonReachable())) {
         return DEFAULT_PUBLIC_CONFIG;
       }
-      return await daemonFetch<PublicConfig>("/config");
+      const config = await daemonFetch<Partial<PublicConfig>>("/config");
+      return { ...DEFAULT_PUBLIC_CONFIG, ...config };
     } catch {
       return DEFAULT_PUBLIC_CONFIG;
     }
@@ -964,7 +1021,7 @@ app.whenReady().then(async () => {
     }
   });
 
-  ipcMain.handle("daemon:install", async () => runInstallScript());
+  ipcMain.handle("daemon:install", async () => installAutostartService());
   ipcMain.handle("daemon:uninstall", async () => runUninstallScript());
   ipcMain.handle("daemon:autostart-status", async () => getAutostartStatus());
   ipcMain.handle("daemon:ensure-autostart", async () => ensureAutostartInstalled());

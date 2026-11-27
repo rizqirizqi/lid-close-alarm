@@ -21,6 +21,18 @@ function getErrorMessage(error: unknown, fallback: string): string {
   return error.message || fallback;
 }
 
+function normalizePublicConfig(config: PublicConfig): PublicConfig {
+  const percent = Number(config.override_volume_percent);
+
+  return {
+    ...config,
+    override_system_volume: config.override_system_volume ?? true,
+    override_volume_percent: Number.isFinite(percent)
+      ? Math.min(100, Math.max(1, Math.round(percent)))
+      : 100,
+  };
+}
+
 export default function App() {
   const [tab, setTab] = useState<Tab>("dashboard");
   const [status, setStatus] = useState<DaemonStatus | null>(null);
@@ -60,7 +72,7 @@ export default function App() {
         api.getAutostartStatus(),
       ]);
       setStatus(nextStatus);
-      setConfig(nextConfig);
+      setConfig(normalizePublicConfig(nextConfig));
       setAutostart(nextAutostart);
       setError(null);
     } catch (err) {
@@ -408,21 +420,66 @@ export default function App() {
                 />
                 <span>Skip alarm when docked / clamshell with external display</span>
               </label>
-              <label className="flex items-start gap-3">
-                <input
-                  type="checkbox"
-                  className="mt-1"
-                  checked={config.override_system_volume}
-                  onChange={(e) => handleSaveConfig({ override_system_volume: e.target.checked })}
-                  aria-label="Override system volume when alarming"
-                />
-                <span>
-                  <span className="block">Override system volume when alarming</span>
-                  <span className="mt-1 block text-sm text-slate-400">
-                    Alarm always unmutes first. When enabled, also force output to 100%, then restore your previous volume and mute state when the alarm stops.
+              <div className="space-y-3">
+                <label className="flex items-start gap-3">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked={config.override_system_volume}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setConfig({ ...config, override_system_volume: checked });
+                      void handleSaveConfig({ override_system_volume: checked });
+                    }}
+                    aria-label="Override system volume when alarming"
+                  />
+                  <span>
+                    <span className="block">Override system volume when alarming</span>
+                    <span className="mt-1 block text-sm text-slate-400">
+                      Alarm always unmutes first. When enabled, also force output to the level below, then restore your previous volume and mute state when the alarm stops.
+                    </span>
                   </span>
-                </span>
-              </label>
+                </label>
+                <label className={`block space-y-2 pl-7 ${config.override_system_volume ? "" : "opacity-50"}`}>
+                  <span className="flex items-center justify-between text-sm">
+                    <span>Override volume</span>
+                    <span className="tabular-nums text-slate-300">{config.override_volume_percent}%</span>
+                  </span>
+                  <input
+                    type="range"
+                    min={1}
+                    max={100}
+                    step={1}
+                    value={config.override_volume_percent}
+                    disabled={!config.override_system_volume}
+                    onChange={(e) =>
+                      setConfig({
+                        ...config,
+                        override_volume_percent: Number(e.target.value),
+                      })
+                    }
+                    onMouseUp={(e) =>
+                      void handleSaveConfig({
+                        override_volume_percent: Number((e.target as HTMLInputElement).value),
+                      })
+                    }
+                    onTouchEnd={(e) =>
+                      void handleSaveConfig({
+                        override_volume_percent: Number((e.target as HTMLInputElement).value),
+                      })
+                    }
+                    onKeyUp={(e) => {
+                      if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Home" || e.key === "End") {
+                        void handleSaveConfig({
+                          override_volume_percent: Number((e.target as HTMLInputElement).value),
+                        });
+                      }
+                    }}
+                    className="w-full accent-indigo-500 disabled:cursor-not-allowed"
+                    aria-label="Override system volume percent"
+                  />
+                </label>
+              </div>
             </section>
           )}
 
