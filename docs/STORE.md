@@ -2,28 +2,45 @@
 
 Site code expects Online Store + Payment Gateway with USD Polar checkout.
 
+## Config (CLI ≥ 0.2.6)
+
+Authored in `website/webstorio.config.ts` and synced on `webstorio push`:
+
+```ts
+features: {
+  online_store: true,
+  payment_gateway: true,
+},
+store: {
+  currency: "USD",
+  defaultReturnPath: "/download",
+},
+```
+
+That covers currency + payment return path — no need to set them again in the dashboard.
+
 ## Local preview
 
-`webstorio.config.ts` uses `dev.dataMode: "local"` with fixtures in `website/data/store/`:
+`dev.dataMode: "local"` with fixtures in `website/data/store/`:
 
 - `store.json` — USD store + default return path
-- `products/official-builds.json` — slug **`official-builds`** at **14.99**
+- `products/official-builds.json` — slug **`official-builds`** at **14.99** + download URLs + `autoFulfillOnPaid`
 
 Restart `npx webstorio dev` after changing fixtures. Dummy mode only ships `product-alpha` / `product-beta`, which breaks checkout.
 
-## Dashboard checklist
+## Dashboard / ops checklist
 
-1. Publish the site (`npx webstorio push --publish` from `website/`).
-2. Enable **Online Store** and **Payment Gateway**.
-3. Store → Settings: currency **USD**.
-4. Store → Settings: default return path **`/download`** (recommended; checkout also passes absolute `returnUrl`).
-5. Store → Payments: platform Polar (default for USD).
-6. Keep **Email customers a receipt with their order link** enabled (`customerOrderEmail`).
-7. Create product:
-   - Name: `Official Builds`
-   - Slug: **`official-builds`** (required by site helpers)
-   - Price: **14.99**
-   - Status: **published**
+1. ~~Publish the site (`npx webstorio push --publish` from `website/`).~~
+2. ~~Features: **Online Store** + **Payment Gateway** (also in config `features`).~~
+3. ~~Currency USD~~ — `store.currency` in config.
+4. ~~Default return path `/download`~~ — `store.defaultReturnPath` in config.
+5. ~~Store → Payments: platform Polar (default for USD).~~
+6. ~~Keep **Email customers a receipt with their order link** enabled (`customerOrderEmail`).~~
+7. Product **Official Builds** — prod (`4da09be0-…`, slug **`official-builds`**, **14.99**, published).
+   - **Digital downloads**: v0.1.0 GitHub Release URLs (4 installers)
+   - **Auto-fulfill when paid**: on
+   - Per release: update those URLs (MCP / dashboard / fixture) to match the new tag
+   - Push `store.defaultReturnPath` via `npx webstorio push` if remote `configJson` is still empty.
 
 ## Buyer path
 
@@ -35,18 +52,19 @@ Webstorio persists `order.returnUrl` with `ws_order_token` appended and emails t
 
 ## Fulfillment
 
-After payment (`paid`):
+With **Auto-fulfill when paid** on Official Builds, payment success marks the order **fulfilled** and attaches the product download URLs — no per-order upload.
 
-1. Upload installer files as **deliverables** on the order.
-2. Set status to **fulfilled**.
+Per release: update the product’s digital download URLs (dashboard or `official-builds.json`), then ship. Older paid orders keep the URLs snapshotted at checkout / fulfill time.
 
 Until fulfilled, the download page shows “preparing downloads” and no file URLs.
+
+**Soft paywall note:** If you host on public GitHub Release assets, anyone who finds the URL can download. The store still gates the download *page*; treat that as convenience hosting, not DRM.
 
 ## Support: lost token
 
 1. Ask buyer to open the receipt email (“View your order”).
 2. If needed: Store → Orders → **Tracking token** →  
-   `https://<subdomain>.webstor.io/download?ws_order_token=<token>`
+   `https://lidclosealarm.com/download?ws_order_token=<token>`
 
 ## Related
 

@@ -54,7 +54,7 @@ Source stays MIT — anyone can build from GitHub for free. Official Builds are 
 - Binary updates for the 1.x series after purchase
 - Priority triage for installer / signing issues
 
-**Distribution rule:** Official Build binaries are **not** attached to GitHub Releases. GitHub is source-only; paid installers ship only as order deliverables on `/download?ws_order_token=…`.
+**Distribution rule:** Installers are hosted as public GitHub Release assets (under 2 GiB/file). The paid `/download?ws_order_token=…` page reveals those URLs after fulfillment — a soft paywall, not DRM.
 
 ## Phase 2 (not in launch price)
 

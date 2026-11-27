@@ -57,7 +57,7 @@ npm run package
 ```
 
 Installers land in `app/release/` and are staged to `release-artifacts/<version>/` for Official Builds.  
-Public GitHub Releases are **source-only** — see [docs/RELEASE.md](docs/RELEASE.md) and [docs/releases/v0.1.0.md](docs/releases/v0.1.0.md).
+GitHub Releases host the installer assets; paid buyers unlock the same links via `/download` after fulfillment — see [docs/RELEASE.md](docs/RELEASE.md).
 
 ### Develop from source
 

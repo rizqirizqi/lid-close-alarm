@@ -13,10 +13,15 @@ Keep these in sync at `0.1.0` (or the next semver):
 
 | Channel | Contents |
 | --- | --- |
-| GitHub tag + Release | Source announcement + notes only — **no installer assets** |
-| GitHub Actions artifacts | Packaged Official Builds (90-day retention) for fulfillment |
-| Webstorio order deliverables | Installer files attached when marking an order **fulfilled** |
+| GitHub tag + Release | Release notes + **Official Build installers** as public assets |
+| GitHub Actions artifacts | Same installers (90-day retention) for debugging |
+| Webstorio product digital downloads | Stable links to those GitHub Release assets |
 | Site `/download?ws_order_token=…` | Buyer-facing links from `trackOrder` after fulfillment |
+
+### GitHub asset limits
+
+- **Per file:** under **2 GiB** (700–900MB AppImage/deb is fine)
+- **Per release:** up to **1000** assets; no documented total-size or bandwidth cap
 
 ## Cut a release
 
@@ -29,17 +34,27 @@ git tag -a v0.1.0 -m "Lid Close Alarm v0.1.0"
 git push origin main --tags
 ```
 
-4. Wait for **Release** workflow (matrix: Linux / Windows / macOS)
-5. Download `official-builds-*` artifacts from the Actions run
-6. Keep artifacts ready for Webstorio **order deliverables** (per paid order, or your hosting URLs)
-7. Publish the Webstorio site if needed
+4. Wait for **Release** workflow (matrix: Linux / Windows / macOS) — it attaches `.AppImage` / `.deb` / `.exe` / `.dmg` to the GitHub Release
+5. Update Webstorio **Official Builds → Digital downloads** URLs for the new version (keep **Auto-fulfill when paid** on). Or edit `website/data/store/products/official-builds.json` and push
+
+Example URLs:
+
+```text
+https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.0/LidCloseAlarm-0.1.0-linux-x86_64.AppImage
+https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.0/LidCloseAlarm-0.1.0-linux-amd64.deb
+https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.0/LidCloseAlarm-0.1.0-win-x64.exe
+https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.0/LidCloseAlarm-0.1.0-mac-arm64.dmg
+```
+
+Exact filenames follow electron-builder `artifactName` (`LidCloseAlarm-${version}-${os}-${arch}.${ext}`). Check the release page after the workflow finishes.
+
+6. Publish the Webstorio site if the product fixture changed
 
 ### Fulfill a paid order
 
-1. Store → Orders → open the paid order
-2. Upload deliverables (AppImage/deb, NSIS, dmg) with clear filenames
-3. Set status to **fulfilled** (required — `trackOrder` only returns deliverables when fulfilled)
-4. Buyer refreshes `/download?ws_order_token=…` and sees download buttons
+With auto-fulfill enabled, nothing to do after payment — buyer refresh on `/download?ws_order_token=…` shows the buttons.
+
+Manual fallback: Store → Orders → **Load from products** → mark **fulfilled**.
 
 ### Lost download link
 
@@ -60,7 +75,7 @@ Artifacts land in `release-artifacts/0.1.0/` (gitignored) with SHA-256 checksums
 
 ### Workflow dispatch
 
-Actions → **Release** → Run workflow → enter version label to rebuild installers without a new tag.
+Actions → **Release** → Run workflow → enter version label to rebuild installers without a new tag (artifacts only; no GitHub Release unless you push a `v*` tag).
 
 ## Signing (later)
 
