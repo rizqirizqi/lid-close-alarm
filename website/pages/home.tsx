@@ -286,6 +286,13 @@ function GetBuilds() {
                 </li>
               ))}
             </ul>
+            <a
+              href={CHECKOUT_URL}
+              className={`mt-8 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-brand-primary px-4 text-sm font-semibold text-brand-bg no-underline hover:opacity-90 ${FOCUS}`}
+            >
+              {OFFICIAL_PLAN.cta}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </a>
           </article>
         </div>
       </section>
