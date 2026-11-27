@@ -60,6 +60,28 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # npm ci from a Linux-generated lockfile can omit Rollup's platform native
+      # binary (npm/cli#4828). Ensure the runner's package is present.
+      - name: Ensure Rollup native binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "${{ runner.os }}" in
+            Linux) pkg="@rollup/rollup-linux-x64-gnu" ;;
+            macOS)
+              if [[ "$(uname -m)" == "arm64" ]]; then
+                pkg="@rollup/rollup-darwin-arm64"
+              else
+                pkg="@rollup/rollup-darwin-x64"
+              fi
+              ;;
+            Windows) pkg="@rollup/rollup-win32-x64-msvc" ;;
+            *) echo "Unsupported OS: ${{ runner.os }}"; exit 1 ;;
+          esac
+          if [[ ! -d "node_modules/${pkg}" && ! -d "app/node_modules/${pkg}" ]]; then
+            npm install --no-save --workspace=@lid-close-alarm/app "${pkg}@4.62.2"
+          fi
+
       - name: Build daemon + app
         run: npx turbo run build
 
