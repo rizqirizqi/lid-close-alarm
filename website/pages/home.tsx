@@ -248,15 +248,43 @@ function GetBuilds() {
           </h2>
           <p className="mt-4 max-w-2xl text-white/60">
             A one-time lifetime purchase for ready-to-run apps. Buying also
-            helps keep this project going. Prefer to DIY? The project is free
-            and open on{" "}
-            <a
-              href={GITHUB_URL}
-              className="text-brand-secondary no-underline hover:underline"
-            >
-              GitHub
-            </a>
-            .
+            helps keep this project going.
+          </p>
+
+          <div
+            className="mt-10 grid w-full max-w-xl grid-cols-[1fr_auto_1fr] items-center gap-3 text-left sm:gap-5"
+            aria-label="Cost of losing a laptop versus this app"
+          >
+            <div className="rounded-lg border border-white/10 bg-white/[0.03] px-4 py-4 sm:px-5">
+              <p className="text-[11px] tracking-[0.12em] text-white/45 uppercase">
+                Lose a laptop
+              </p>
+              <p className="mt-2 font-brand-primary text-2xl font-semibold tracking-[-0.03em] text-white/35 line-through decoration-white/25 sm:text-3xl">
+                $1,000+
+              </p>
+              <p className="mt-1 text-xs leading-5 text-white/40">
+                Hardware, data, and a bad day
+              </p>
+            </div>
+            <p className="font-brand-primary text-xs tracking-[0.14em] text-brand-primary uppercase">
+              vs
+            </p>
+            <div className="rounded-lg border border-brand-primary/45 bg-brand-primary/10 px-4 py-4 sm:px-5">
+              <p className="text-[11px] tracking-[0.12em] text-brand-primary uppercase">
+                This app
+              </p>
+              <p className="mt-2 font-brand-primary text-2xl font-semibold tracking-[-0.03em] text-brand-primary sm:text-3xl">
+                {OFFICIAL_PLAN.price}
+              </p>
+              <p className="mt-1 text-xs leading-5 text-white/55">
+                Loud deterrent. Pay once.
+              </p>
+            </div>
+          </div>
+          <p className="mt-4 max-w-xl text-sm text-white/50">
+            A stolen laptop costs roughly{" "}
+            <span className="text-white/75">70× more</span> — before you count
+            the files and the headache.
           </p>
 
           <article className="mt-10 w-full max-w-xl rounded-xl border border-brand-primary/50 bg-brand-primary/5 p-6 text-left">
@@ -291,6 +319,17 @@ function GetBuilds() {
               <ArrowRight className="size-4" aria-hidden="true" />
             </a>
           </article>
+
+          <p className="mt-6 max-w-xl text-sm text-white/50">
+            Prefer to DIY? The project is open source on{" "}
+            <a
+              href={GITHUB_URL}
+              className="text-brand-secondary no-underline hover:underline"
+            >
+              GitHub
+            </a>
+            .
+          </p>
         </div>
       </section>
 
@@ -302,17 +341,11 @@ function GetBuilds() {
           <dl className="mt-8 grid gap-8 sm:grid-cols-2">
             <div>
               <dt className="font-medium text-brand-text">
-                Do I have to pay to use it?
+                Does opening the lid stop the alarm?
               </dt>
               <dd className="mt-2 text-sm leading-6 text-white/60">
-                No. You can use the free open project on{" "}
-                <a
-                  href={GITHUB_URL}
-                  className="text-brand-secondary no-underline hover:underline"
-                >
-                  GitHub
-                </a>
-                . Official Builds are for people who want ready-to-run apps.
+                No. The alarm keeps going with the lid closed or open. Only your
+                Lid Close Alarm password on the unlock screen turns it off.
               </dd>
             </div>
             <div>

@@ -47,7 +47,7 @@ export default function Footer() {
       </div>
       <div className="border-t border-white/10">
         <p className="mx-auto max-w-6xl px-4 py-4 text-xs sm:px-6">
-          © {year} {SITE_NAME}. A deterrent — not a recovery tracker.
+          © {year} {SITE_NAME}.
         </p>
       </div>
     </footer>
