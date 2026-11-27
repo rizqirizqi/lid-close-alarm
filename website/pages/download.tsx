@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, Copy, Download, RefreshCw } from "lucide-react";
+import { ArrowRight, Download, RefreshCw } from "lucide-react";
 import { BrandFonts, FOCUS } from "../components/brand-fonts";
 import {
   CHECKOUT_URL,
-  downloadUrlWithToken,
   GITHUB_URL,
   OFFICIAL_BUILDS_SLUG,
   SETUP_URL,
@@ -36,12 +35,49 @@ function statusLabel(status: string): string {
   }
 }
 
+function platformLabel(filename: string): string {
+  const name = filename.toLowerCase();
+  if (
+    name.includes("win") ||
+    name.includes("windows") ||
+    name.endsWith(".exe") ||
+    name.endsWith(".msi")
+  )
+    return "Windows";
+  if (
+    name.includes("mac") ||
+    name.includes("darwin") ||
+    name.endsWith(".dmg") ||
+    name.endsWith(".pkg")
+  )
+    return "macOS";
+  if (
+    name.includes("linux") ||
+    name.endsWith(".appimage") ||
+    name.endsWith(".deb") ||
+    name.endsWith(".rpm")
+  )
+    return "Linux";
+  return "Installer";
+}
+
+function formatHint(filename: string): string {
+  const name = filename.toLowerCase();
+  if (name.endsWith(".appimage")) return "AppImage";
+  if (name.endsWith(".deb")) return "Debian package";
+  if (name.endsWith(".rpm")) return "RPM package";
+  if (name.endsWith(".exe")) return "Installer";
+  if (name.endsWith(".msi")) return "MSI installer";
+  if (name.endsWith(".dmg")) return "Disk image";
+  if (name.endsWith(".pkg")) return "Package";
+  return filename;
+}
+
 export default function Page() {
   const [mode, setMode] = useState<PageMode>("routing");
   const [token, setToken] = useState<string | null>(null);
   const [order, setOrder] = useState<TrackedOrder | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [copyDone, setCopyDone] = useState(false);
   const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
@@ -129,18 +165,6 @@ export default function Page() {
     };
   }, [mode, token]);
 
-  async function handleCopyLink() {
-    if (!token) return;
-    const url = `${window.location.origin}${downloadUrlWithToken(token)}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopyDone(true);
-      window.setTimeout(() => setCopyDone(false), 2000);
-    } catch {
-      setError("Could not copy link — select the URL from the address bar.");
-    }
-  }
-
   async function handleRetryPayment() {
     if (!token) return;
     const sdk = getSdk();
@@ -225,24 +249,8 @@ export default function Page() {
                   </p>
                 )}
 
-                <div className="mt-5 flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    onClick={handleCopyLink}
-                    className={`inline-flex min-h-10 items-center gap-2 rounded-md border border-white/20 px-4 text-sm font-medium text-brand-text hover:border-brand-secondary/60 ${FOCUS}`}
-                    aria-label="Copy private download link"
-                  >
-                    {copyDone ? (
-                      <Check
-                        className="size-4 text-brand-secondary"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <Copy className="size-4" aria-hidden="true" />
-                    )}
-                    {copyDone ? "Copied" : "Copy download link"}
-                  </button>
-                  {isPendingPayment && (
+                {isPendingPayment && (
+                  <div className="mt-5">
                     <button
                       type="button"
                       onClick={handleRetryPayment}
@@ -252,12 +260,11 @@ export default function Page() {
                       <RefreshCw className="size-4" aria-hidden="true" />
                       {retrying ? "Starting…" : "Continue payment"}
                     </button>
-                  )}
-                </div>
+                  </div>
+                )}
                 <p className="mt-4 text-xs leading-5 text-white/45">
-                  This private link is also in your order receipt email. Copy it
-                  here for convenience — anyone with the link can open this
-                  order.
+                  This private link is also in your order receipt email — anyone
+                  with the link can open this order.
                 </p>
               </div>
 
@@ -271,39 +278,36 @@ export default function Page() {
               {isFulfilled && deliverables.length > 0 && (
                 <div className="space-y-6">
                   <ul className="grid gap-4">
-                    {deliverables.map((file) => (
-                      <li key={file.id}>
-                        <a
-                          href={file.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={handleInstallerDownload}
-                          className={`flex min-h-16 items-center justify-between gap-4 rounded-xl border border-white/15 bg-white/[0.03] px-5 py-4 text-brand-text no-underline transition-colors hover:border-brand-primary/50 ${FOCUS}`}
-                          aria-label={`Download ${file.filename}`}
-                        >
-                          <div>
-                            <p className="font-brand-primary text-lg font-medium tracking-[-0.02em]">
-                              {file.filename}
-                            </p>
-                            <p className="mt-0.5 text-sm text-white/50">
-                              {file.mimeType || "Installer"}
-                            </p>
-                          </div>
-                          <span className="inline-flex items-center gap-2 text-sm font-medium text-brand-primary">
-                            <Download className="size-4" aria-hidden="true" />
-                            Download
-                          </span>
-                        </a>
-                      </li>
-                    ))}
+                    {deliverables.map((file) => {
+                      const platform = platformLabel(file.filename);
+                      const format = formatHint(file.filename);
+                      return (
+                        <li key={file.id}>
+                          <a
+                            href={file.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={handleInstallerDownload}
+                            className={`flex min-h-16 items-center justify-between gap-4 rounded-xl border border-white/15 bg-white/[0.03] px-5 py-4 text-brand-text no-underline transition-colors hover:border-brand-primary/50 ${FOCUS}`}
+                            aria-label={`Download ${platform} — ${file.filename}`}
+                          >
+                            <div>
+                              <p className="font-brand-primary text-lg font-medium tracking-[-0.02em]">
+                                {platform}
+                              </p>
+                              <p className="mt-0.5 text-sm text-white/50">
+                                {format}
+                              </p>
+                            </div>
+                            <span className="inline-flex items-center gap-2 rounded-md bg-brand-primary px-4 py-2 text-sm font-semibold text-brand-bg">
+                              <Download className="size-4" aria-hidden="true" />
+                              Download
+                            </span>
+                          </a>
+                        </li>
+                      );
+                    })}
                   </ul>
-                  <a
-                    href={SETUP_URL}
-                    className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-brand-primary px-5 text-sm font-semibold text-brand-bg no-underline hover:opacity-90 sm:w-auto ${FOCUS}`}
-                  >
-                    Continue to setup
-                    <ArrowRight className="size-4" aria-hidden="true" />
-                  </a>
                   <p className="text-sm text-white/50">
                     After the download starts, we open first-time setup and
                     power settings.
