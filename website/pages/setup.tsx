@@ -4,8 +4,8 @@ import { DOWNLOAD_URL, GITHUB_URL } from "../components/site";
 
 const SETUP_STEPS = [
   {
-    title: "Start the daemon",
-    body: "Run it manually, or use the Service tab in the app to install and start the background service.",
+    title: "Start the app",
+    body: "Open Lid Close Alarm after install. Use the Service tab if you want it to start automatically in the background.",
   },
   {
     title: "Set a password",
@@ -123,9 +123,9 @@ export default function Page() {
             </div>
           </div>
           <p className="mt-4 text-white/60">
-            If the OS suspends immediately on lid close, sound may cut out.
-            While alarming, the daemon inhibits sleep — but aggressive power
-            policies can still win. Set lid-close to{" "}
+            If the laptop sleeps immediately on lid close, sound may cut out.
+            While alarming, Lid Close Alarm tries to keep the machine awake —
+            but aggressive power policies can still win. Set lid-close to{" "}
             <strong className="font-medium text-brand-text">Do nothing</strong>{" "}
             for best results.
           </p>

@@ -74,7 +74,7 @@ Full build, IPC, and service docs: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
 
 ## First-time setup
 
-1. Start the daemon (manually or via the **Service** tab)
+1. Start the app (or use the **Service** tab for background autostart)
 2. Open **Security** and set a password
 3. Open **Dashboard** and turn protection **On**
 4. Close the lid — the alarm loops until you enter the password on the unlock overlay
