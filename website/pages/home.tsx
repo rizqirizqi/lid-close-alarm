@@ -69,9 +69,7 @@ function Hero() {
             {TAGLINE}
           </h1>
           <p className="rise mt-5 max-w-md text-base leading-7 text-white/65 [animation-delay:120ms] sm:text-lg">
-            For anyone who leaves a laptop open at a café table, a library seat,
-            or any shared desk. Made for the bathroom break, the coffee refill,
-            or the two-minute walk away.
+            For anyone who leaves a laptop open at cafés, libraries, coworking spaces, and public places to take a break for the toilet, a coffee, or a two-minute walk away.
           </p>
           <div className="rise mt-8 flex flex-col gap-3 sm:flex-row [animation-delay:170ms]">
             <a
@@ -185,11 +183,11 @@ function WhyUs() {
     <section id="why" className="scroll-mt-24 border-b border-white/10">
       <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-24">
         <h2 className="font-brand-primary text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
-          Built different on purpose
+          Built for those two minutes away
         </h2>
         <p className="mt-3 max-w-2xl text-white/60">
-          Most lid alarms are Mac-only or go quiet once the lid shuts. This one
-          doesn’t.
+          That quiet worry when you leave the table — this keeps a closed-lid
+          grab from staying silent.
         </p>
         <ul className="mt-12 grid gap-10 sm:grid-cols-3">
           {points.map((point) => (

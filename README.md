@@ -8,17 +8,22 @@ A loud laptop deterrent for cafés, libraries, and shared desks. When the lid cl
 
 Open source · Runs locally · Linux, Windows, and macOS · No account required
 
-**Site:** [lidclosealarm.com](https://lidclosealarm.com) · **Buy:** [Official Builds $14.99](https://lidclosealarm.com/store/checkout) · **Pricing:** [on the site](https://lidclosealarm.com/#pricing) · **GitHub:** [rizqirizqi/lid-close-alarm](https://github.com/rizqirizqi/lid-close-alarm)
+**Site:** [lidclosealarm.com](https://lidclosealarm.com)
 
 ## Why this exists
 
-Most “laptop alarm” apps are Mac-only, go quiet once the lid is shut, or stop when someone wakes the machine. Lid Close Alarm is built for the grab that closes the lid — and for people who want the same tool on **Linux** as on Windows and Mac.
+I love working from cafés, libraries, coworking spaces, and other public places. The hard part is never the work — it’s the two minutes away from the table.
+
+Going to the toilet. Grabbing a coffee. Stretching my legs. Every time I leave an open laptop behind, there’s that quiet worry: what if someone closes the lid and walks off?
+
+Lid Close Alarm is the tool I wanted for those moments. If the lid closes, a loud alarm starts and **keeps going** until I unlock it with my password — so a grab can’t stay quiet.
 
 ## Who it’s for
 
-- You leave an open laptop while you order coffee or stretch your legs
-- You want a **local** deterrent (no cloud, no account)
-- You care about Linux, or you use more than one OS
+- You work from cafés, libraries, coworking spaces, or other public places
+- You leave your laptop open when you go to the toilet, grab a coffee, or take a short walk
+- That quiet “hope nobody tries anything” feeling is familiar
+- You want a **local** deterrent — no cloud, no account, just a loud alarm until you unlock it
 
 ## What makes it different
 
