@@ -8,34 +8,42 @@ pub struct SystemVolumeGuard {
 }
 
 impl SystemVolumeGuard {
-    pub fn maximize() -> Result<Self> {
+    /// Always unmutes first. When `override_percent` is set, also forces that volume level.
+    pub fn prepare(override_percent: Option<u8>) -> Result<Self> {
         let previous_volume = read_system_volume();
         let previous_muted = read_system_muted();
+        let mut did_override_volume = false;
 
-        if let Some(level) = previous_volume {
-            tracing::info!("saving system volume at {level}%");
-        } else {
-            warn!("could not read current system volume; will still try to set 100%");
-        }
-
-        if let Some(muted) = previous_muted {
-            tracing::info!("saving system mute state: muted={muted}");
+        if previous_muted == Some(true) {
+            tracing::info!("system audio is muted; unmuting for alarm");
         }
 
         if !set_system_muted(false) {
             warn!("failed to unmute system audio");
-        } else {
-            tracing::info!("system audio unmuted");
         }
 
-        if !set_system_volume(100) {
-            warn!("failed to set system volume to 100%");
-        } else {
-            tracing::info!("system volume set to 100%");
+        if let Some(percent) = override_percent {
+            let target = percent.clamp(1, 100);
+            if let Some(level) = previous_volume {
+                tracing::info!("saving system volume at {level}%");
+            } else {
+                warn!("could not read current system volume; will still try to set {target}%");
+            }
+
+            if !set_system_volume(target) {
+                warn!("failed to set system volume to {target}%");
+            } else {
+                tracing::info!("system volume set to {target}%");
+                did_override_volume = true;
+            }
         }
 
         Ok(Self {
-            previous_volume,
+            previous_volume: if did_override_volume {
+                previous_volume
+            } else {
+                None
+            },
             previous_muted,
         })
     }
@@ -370,9 +378,17 @@ public interface IMMDevice {
 }
 [Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 public interface IAudioEndpointVolume {
-    int NotImpl1(); int NotImpl2(); int NotImpl3(); int NotImpl4();
+    int RegisterControlChangeNotify(IntPtr pNotify);
+    int UnregisterControlChangeNotify(IntPtr pNotify);
+    int GetChannelCount(out uint pnChannelCount);
+    int SetMasterVolumeLevel(float fLevelDB, System.Guid pguidEventContext);
     int SetMasterVolumeLevelScalar(float fLevel, System.Guid pguidEventContext);
+    int GetMasterVolumeLevel(out float pfLevelDB);
     int GetMasterVolumeLevelScalar(out float pfLevel);
+    int SetChannelVolumeLevel(uint nChannel, float fLevelDB, System.Guid pguidEventContext);
+    int SetChannelVolumeLevelScalar(uint nChannel, float fLevel, System.Guid pguidEventContext);
+    int GetChannelVolumeLevel(uint nChannel, out float pfLevelDB);
+    int GetChannelVolumeLevelScalar(uint nChannel, out float pfLevel);
     int SetMute([MarshalAs(UnmanagedType.Bool)] bool bMute, System.Guid pguidEventContext);
     int GetMute(out bool pbMute);
 }

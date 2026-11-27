@@ -229,11 +229,9 @@ async fn start_alarm(
     let config_clone = Arc::clone(config);
 
     runtime.sleep_inhibitor = Some(SleepInhibitor::acquire()?);
-    runtime.system_volume = if should_override_volume {
-        Some(SystemVolumeGuard::maximize()?)
-    } else {
-        None
-    };
+    runtime.system_volume = Some(SystemVolumeGuard::prepare(
+        should_override_volume.then_some(100),
+    )?);
 
     alarm
         .lock()
