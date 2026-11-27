@@ -1,6 +1,6 @@
 # Lid Close Alarm
 
-**Lid closes. Alarm stays on. Password unlocks.**
+**Step away from your laptop. Alarm screams if the lid closes.**
 
 A loud laptop deterrent for cafés, libraries, and shared desks. When the lid closes, a looping alarm starts and keeps going until **you** enter your password. Opening the lid does **not** disarm it.
 

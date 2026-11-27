@@ -1,5 +1,6 @@
 export const SITE_NAME = "Lid Close Alarm";
-export const TAGLINE = "Lid closes. Alarm stays on. Password unlocks.";
+export const TAGLINE =
+  "Step away from your laptop. Alarm screams if the lid closes.";
 export const SITE_URL = "https://lidclosealarm.com";
 export const GITHUB_URL = "https://github.com/rizqirizqi/lid-close-alarm";
 export const DOWNLOAD_URL = "/download";

@@ -6,7 +6,7 @@
 
 ## Tagline
 
-Lid closes. Alarm stays on. Password unlocks.
+Step away from your laptop. Alarm screams if the lid closes.
 
 ## Who it’s for
 

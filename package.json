@@ -1,7 +1,7 @@
 {
   "name": "lid-close-alarm",
   "version": "0.1.0",
-  "description": "Lid closes. Alarm stays on. Password unlocks. Cross-platform laptop lid-close security alarm.",
+  "description": "Step away from your laptop. Alarm screams if the lid closes. Cross-platform laptop lid-close security alarm.",
   "license": "MIT",
   "author": {
     "name": "Mgs. M. Rizqi Fadhlurrahman",

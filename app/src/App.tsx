@@ -187,7 +187,7 @@ export default function App() {
         <div className="flex items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold">Lid Close Alarm</h1>
-            <p className="text-sm text-slate-400">Lid closes. Alarm stays on. Password unlocks.</p>
+            <p className="text-sm text-slate-400">Step away from your laptop. Alarm screams if the lid closes.</p>
           </div>
           <button
             onClick={handleProtectionToggle}

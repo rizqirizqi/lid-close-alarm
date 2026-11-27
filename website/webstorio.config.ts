@@ -2,7 +2,7 @@ import { defineConfig } from "@webstorio/cli/config";
 
 const TITLE = "Lid Close Alarm — laptop lid security alarm";
 const DESCRIPTION =
-  "Lid closes. Alarm stays on. Password unlocks. Cross-platform laptop deterrent for Linux, Windows, and macOS. Open source, local-first.";
+  "Step away from your laptop. Alarm screams if the lid closes. Cross-platform laptop deterrent for Linux, Windows, and macOS. Open source, local-first.";
 
 export default defineConfig({
   name: "Lid Close Alarm",

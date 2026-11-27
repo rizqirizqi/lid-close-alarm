@@ -4,7 +4,7 @@ Cross-platform laptop lid-close security alarm. Local-first, open source (MIT).
 
 ## Tagline
 
-Lid closes. Alarm stays on. Password unlocks.
+Step away from your laptop. Alarm screams if the lid closes.
 
 ## Voice
 

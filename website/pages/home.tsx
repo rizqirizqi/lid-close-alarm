@@ -72,9 +72,9 @@ function Hero() {
             {TAGLINE}
           </h1>
           <p className="rise mt-5 max-w-md text-base leading-7 text-white/65 [animation-delay:120ms] sm:text-lg">
-            Leave your laptop. If someone closes the lid, it screams — until{" "}
-            <em className="not-italic text-brand-text">you</em> unlock it. Open
-            source. Local. Linux, Windows, and macOS.
+            For anyone who leaves a laptop open at a café table, a library seat,
+            or any shared desk. Made for the bathroom break, the coffee refill,
+            or the two-minute walk away.
           </p>
           <div className="rise mt-8 flex flex-col gap-3 sm:flex-row [animation-delay:170ms]">
             <a
@@ -247,7 +247,7 @@ function GetBuilds() {
             Pricing
           </p>
           <h2 className="mt-4 max-w-3xl font-brand-primary text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
-            Get Official Builds. Keep the grab loud.
+            Get Official Builds. Protect the open laptop.
           </h2>
           <p className="mt-4 max-w-2xl text-white/60">
             A one-time lifetime purchase for ready-to-run apps. Buying also
@@ -287,40 +287,6 @@ function GetBuilds() {
               ))}
             </ul>
           </article>
-        </div>
-      </section>
-
-      <section className="border-b border-white/10">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <h2 className="font-brand-primary text-3xl font-semibold tracking-[-0.03em]">
-            How buying works
-          </h2>
-          <ol className="mt-8 grid gap-6 sm:grid-cols-3">
-            {[
-              {
-                title: "Checkout",
-                body: "Start checkout for Official Builds — $14.99 USD, once.",
-              },
-              {
-                title: "Pay",
-                body: "Pay securely. You’ll get a receipt email with your private download link.",
-              },
-              {
-                title: "Install",
-                body: "Grab the apps for your computer from that link when they’re ready.",
-              },
-            ].map((step, index) => (
-              <li key={step.title}>
-                <p className="font-brand-primary text-sm tracking-[0.14em] text-brand-primary uppercase">
-                  {String(index + 1).padStart(2, "0")}
-                </p>
-                <h3 className="mt-2 font-brand-primary text-lg font-medium">
-                  {step.title}
-                </h3>
-                <p className="mt-2 text-sm text-white/60">{step.body}</p>
-              </li>
-            ))}
-          </ol>
         </div>
       </section>
 
