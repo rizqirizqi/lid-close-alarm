@@ -69,7 +69,9 @@ function Hero() {
             {TAGLINE}
           </h1>
           <p className="rise mt-5 max-w-md text-base leading-7 text-white/65 [animation-delay:120ms] sm:text-lg">
-            For anyone who leaves a laptop open at cafés, libraries, coworking spaces, and public places to take a break for the toilet, a coffee, or a two-minute walk away.
+            For anyone who leaves a laptop open at cafés, libraries, coworking
+            spaces, and public places to take a break for the toilet, a coffee,
+            or a two-minute walk away.
           </p>
           <div className="rise mt-8 flex flex-col gap-3 sm:flex-row [animation-delay:170ms]">
             <a
