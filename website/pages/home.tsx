@@ -65,9 +65,6 @@ function Hero() {
       />
       <div className="relative mx-auto grid max-w-6xl gap-10 px-4 pt-16 pb-16 sm:px-6 lg:grid-cols-12 lg:items-end lg:gap-12 lg:pt-24 lg:pb-20">
         <div className="lg:col-span-5">
-          <p className="rise font-brand-primary text-sm tracking-[0.08em] text-brand-primary uppercase">
-            {SITE_NAME}
-          </p>
           <h1 className="rise mt-4 font-brand-primary text-4xl leading-[1.05] font-semibold tracking-[-0.04em] [animation-delay:70ms] sm:text-5xl lg:text-[3.4rem]">
             {TAGLINE}
           </h1>
