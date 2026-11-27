@@ -8,13 +8,13 @@ use windows::Win32::Graphics::Gdi::{EnumDisplayDevicesW, DISPLAY_DEVICEW, DISPLA
 use windows::Win32::System::Power::{
     RegisterPowerSettingNotification, UnregisterPowerSettingNotification, HPOWERNOTIFY,
     SetThreadExecutionState, ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED,
-    POWERBROADCAST_SETTING, PBT_POWERSETTINGCHANGE,
+    POWERBROADCAST_SETTING,
 };
 use windows::Win32::System::SystemServices::GUID_LIDSWITCH_STATE_CHANGE;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, PostQuitMessage,
-    RegisterClassW, TranslateMessage, HMENU, MSG, WINDOW_EX_STYLE, WINDOW_STYLE, WM_DESTROY,
-    WM_POWERBROADCAST, WNDCLASSW,
+    RegisterClassW, TranslateMessage, DEVICE_NOTIFY_WINDOW_HANDLE, MSG, PBT_POWERSETTINGCHANGE,
+    WINDOW_EX_STYLE, WINDOW_STYLE, WM_DESTROY, WM_POWERBROADCAST, WNDCLASSW,
 };
 
 pub async fn current_lid_closed() -> Option<bool> {
@@ -90,7 +90,7 @@ fn query_is_docked() -> bool {
                 .collect::<Vec<_>>(),
         );
 
-        let is_active = device.StateFlags & DISPLAY_DEVICE_ACTIVE.0 != 0;
+        let is_active = device.StateFlags.contains(DISPLAY_DEVICE_ACTIVE);
         let is_internal = name.contains("Integrated") || name.contains("internal");
         if is_active && !is_internal {
             active_external += 1;
@@ -108,7 +108,9 @@ fn run_power_message_loop(tx: mpsc::Sender<bool>) -> Result<()> {
             lpszClassName: windows::core::PCWSTR(class_name.as_ptr()),
             ..Default::default()
         };
-        RegisterClassW(&wc).ok().context("RegisterClassW failed")?;
+        if RegisterClassW(&wc) == 0 {
+            anyhow::bail!("RegisterClassW failed");
+        }
 
         let hwnd = CreateWindowExW(
             WINDOW_EX_STYLE::default(),
@@ -120,15 +122,15 @@ fn run_power_message_loop(tx: mpsc::Sender<bool>) -> Result<()> {
             0,
             0,
             Some(HWND::default()),
-            HMENU::default(),
+            None,
             None,
             None,
         )?;
 
         let notify = RegisterPowerSettingNotification(
-            hwnd,
+            hwnd.into(),
             &GUID_LIDSWITCH_STATE_CHANGE,
-            windows::Win32::System::Power::DEVICE_NOTIFY_WINDOW_HANDLE,
+            DEVICE_NOTIFY_WINDOW_HANDLE,
         )
         .context("RegisterPowerSettingNotification failed")?;
 
