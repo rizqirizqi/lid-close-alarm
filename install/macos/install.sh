@@ -22,7 +22,13 @@ sed \
   -e "s|HOME|$HOME|g" \
   "$SCRIPT_DIR/com.lidclosealarm.daemon.plist" > "$PLIST_DST"
 
-launchctl unload "$PLIST_DST" 2>/dev/null || true
-launchctl load "$PLIST_DST"
-
-echo "Installed launchd agent at $PLIST_DST"
+PID_FILE="${HOME}/Library/Application Support/lid-close-alarm/daemon.pid"
+if [[ -f "$PID_FILE" ]] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
+  # Leave the agent file in place for next login; avoid stopping/restarting the live daemon.
+  echo "Installed launchd agent at $PLIST_DST (daemon already running; starts at next login)"
+else
+  launchctl bootout "gui/$(id -u)" "$PLIST_DST" 2>/dev/null || true
+  launchctl unload "$PLIST_DST" 2>/dev/null || true
+  launchctl bootstrap "gui/$(id -u)" "$PLIST_DST" 2>/dev/null || launchctl load "$PLIST_DST"
+  echo "Installed and loaded launchd agent at $PLIST_DST"
+fi
