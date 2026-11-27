@@ -166,12 +166,6 @@ export default function Page() {
     }
   }
 
-  function handleInstallerDownload() {
-    window.setTimeout(() => {
-      window.location.assign(SETUP_URL);
-    }, 400);
-  }
-
   const deliverables: OrderDeliverable[] = order?.deliverables ?? [];
   const isFulfilled = order?.status === "fulfilled";
   const isPendingPayment = order?.status === "pending";
@@ -275,7 +269,8 @@ export default function Page() {
                       <li key={file.id}>
                         <a
                           href={file.url}
-                          onClick={handleInstallerDownload}
+                          target="_blank"
+                          rel="noopener noreferrer"
                           className={`flex min-h-16 items-center justify-between gap-4 rounded-xl border border-white/15 bg-white/[0.03] px-5 py-4 text-brand-text no-underline transition-colors hover:border-brand-primary/50 ${FOCUS}`}
                           aria-label={`Download ${file.filename}`}
                         >
@@ -303,8 +298,8 @@ export default function Page() {
                     <ArrowRight className="size-4" aria-hidden="true" />
                   </a>
                   <p className="text-sm text-white/50">
-                    After the download starts, we open first-time setup and
-                    power settings.
+                    After the download finishes, continue to first-time setup
+                    and power settings.
                   </p>
                 </div>
               )}
