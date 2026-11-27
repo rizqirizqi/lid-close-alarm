@@ -47,16 +47,13 @@ export default function StoreCheckoutPage() {
           cart = await sdk.getCart();
         }
 
-        const [store, session] = await Promise.all([
-          sdk.getStore(),
-          sdk.getSession?.() ?? Promise.resolve(null),
-        ]);
+        // Guest checkout: user_authentication is off, so skip getSession()
+        // (that endpoint 404s when the feature is disabled).
+        const store = await sdk.getStore();
         if (cancelled) return;
 
         setItems(cart.items ?? []);
         if (store.store?.currency) setCurrency(store.store.currency);
-        if (session?.user?.name) setCustomerName(session.user.name);
-        if (session?.user?.email) setCustomerEmail(session.user.email);
 
         const loaded: Record<string, StoreProduct> = {};
         await Promise.all(
@@ -250,15 +247,15 @@ export default function StoreCheckoutPage() {
                     />
                   </label>
                   <p className="text-xs text-white/45">
-                    Use a real inbox — after payment you get a receipt email
-                    with your private download link.
+                    After payment you get a receipt email with your private
+                    download link.
                   </p>
                   <button
                     type="submit"
                     disabled={submitting}
                     className={`inline-flex min-h-11 w-full items-center justify-center rounded-md bg-brand-primary px-5 text-sm font-semibold text-brand-bg hover:opacity-90 disabled:opacity-60 ${FOCUS}`}
                   >
-                    {submitting ? "Starting checkout…" : "Pay with Polar"}
+                    {submitting ? "Starting checkout…" : "Pay"}
                   </button>
                 </form>
               )}

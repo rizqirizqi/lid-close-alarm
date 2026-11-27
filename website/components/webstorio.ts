@@ -66,9 +66,6 @@ export type WebstorioSdk = {
       payments?: { enabled?: boolean; methods?: string[] };
     };
   }>;
-  getSession?: () => Promise<{
-    user?: { name?: string; email?: string };
-  } | null>;
   getPathParams: () => Record<string, string>;
   createOrder: (payload: {
     customer?: { name?: string; email?: string; phone?: string };
