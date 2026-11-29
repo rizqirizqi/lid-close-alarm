@@ -5,7 +5,7 @@ import { DOWNLOAD_URL, GITHUB_URL } from "../components/site";
 const SETUP_STEPS = [
   {
     title: "Start the app",
-    body: "Open Lid Close Alarm after install. Use the Service tab if you want it to start automatically in the background.",
+    body: "Open Lid Close Alarm after install. On macOS, if Gatekeeper blocks the first launch, use System Settings → Privacy & Security → Open Anyway (or run xattr -cr on the .app). Use the Service tab if you want it to start automatically in the background.",
   },
   {
     title: "Set a password",

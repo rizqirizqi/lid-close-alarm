@@ -2,7 +2,7 @@
 
 ## Version
 
-Keep these in sync at `0.1.0` (or the next semver):
+Keep these in sync at `0.1.1` (or the next semver):
 
 - root `package.json`
 - `app/package.json`
@@ -30,7 +30,7 @@ Keep these in sync at `0.1.0` (or the next semver):
 3. Tag and push:
 
 ```bash
-git tag -a v0.1.0 -m "Lid Close Alarm v0.1.0"
+git tag -a v0.1.1 -m "Lid Close Alarm v0.1.1"
 git push origin main --tags
 ```
 
@@ -40,10 +40,10 @@ git push origin main --tags
 Example URLs:
 
 ```text
-https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.0/LidCloseAlarm-0.1.0-linux-x86_64.AppImage
-https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.0/LidCloseAlarm-0.1.0-linux-amd64.deb
-https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.0/LidCloseAlarm-0.1.0-win-x64.exe
-https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.0/LidCloseAlarm-0.1.0-mac-arm64.dmg
+https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.1/LidCloseAlarm-0.1.1-linux-x86_64.AppImage
+https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.1/LidCloseAlarm-0.1.1-linux-amd64.deb
+https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.1/LidCloseAlarm-0.1.1-win-x64.exe
+https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.1/LidCloseAlarm-0.1.1-mac-arm64.dmg
 ```
 
 Exact filenames follow electron-builder `artifactName` (`LidCloseAlarm-${version}-${os}-${arch}.${ext}`). Check the release page after the workflow finishes.
@@ -68,17 +68,28 @@ Manual fallback: Store → Orders → **Load from products** → mark **fulfille
 ```bash
 npm ci
 npm run package
-./scripts/prepare-official-builds.sh 0.1.0
+./scripts/prepare-official-builds.sh 0.1.1
 ```
 
-Artifacts land in `release-artifacts/0.1.0/` (gitignored) with SHA-256 checksums.
+Artifacts land in `release-artifacts/0.1.1/` (gitignored) with SHA-256 checksums.
 
 ### Workflow dispatch
 
 Actions → **Release** → Run workflow → enter version label to rebuild installers without a new tag (artifacts only; no GitHub Release unless you push a `v*` tag).
 
-## Signing (later)
+## Signing
 
-- macOS: set `CSC_LINK`, `CSC_KEY_PASSWORD`, Apple notarization secrets; drop `CSC_IDENTITY_AUTO_DISCOVERY=false` for signed builds
+### Current (ad-hoc macOS)
+
+Until Apple Developer ID + notarization secrets are configured:
+
+- `app/package.json` sets `mac.identity: "-"` (ad-hoc) and `hardenedRuntime: false`
+- Release CI keeps `CSC_IDENTITY_AUTO_DISCOVERY=false` so no accidental cert lookup
+- `afterSign` + a Release job step run `codesign --verify --deep --strict` so broken Apple Silicon seals cannot ship
+- Quarantined downloads still need a one-time Gatekeeper allow (see `/setup`) — not the “damaged / Move to Trash” dialog
+
+### Later (Developer ID)
+
+- macOS: set `CSC_LINK`, `CSC_KEY_PASSWORD`, Apple notarization secrets; set a real `mac.identity`, turn `hardenedRuntime` on, drop forced ad-hoc `-`
 - Windows: Authenticode cert via electron-builder env
-- Until then, first public Official Builds may be unsigned — disclose on the download page
+- Disclose on the download page until notarized builds ship

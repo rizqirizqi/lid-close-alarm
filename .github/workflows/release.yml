@@ -12,9 +12,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version label for artifact names (e.g. 0.1.0)"
+        description: "Version label for artifact names (e.g. 0.1.1)"
         required: true
-        default: "0.1.0"
+        default: "0.1.1"
 
 permissions:
   contents: write
@@ -88,8 +88,28 @@ jobs:
       - name: Package installers
         working-directory: app
         env:
+          # Skip Developer ID auto-discovery; mac.identity "-" ad-hoc signs so
+          # Apple Silicon bundles are not left with a broken linker signature.
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: npx electron-builder ${{ matrix.builder_args }} --publish never
+
+      - name: Verify macOS code signature
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apps=(app/release/mac*/*.app app/release/*.app)
+          if [[ ${#apps[@]} -eq 0 ]]; then
+            echo "No .app bundle found under app/release" >&2
+            ls -laR app/release || true
+            exit 1
+          fi
+          for app in "${apps[@]}"; do
+            echo "Verifying $app"
+            codesign --verify --deep --strict --verbose=2 "$app"
+            codesign -dvv "$app"
+          done
 
       - name: Collect artifacts
         shell: bash

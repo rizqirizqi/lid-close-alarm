@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Download, RefreshCw } from "lucide-react";
 import { BrandFonts, FOCUS } from "../components/brand-fonts";
 import {
+  APP_VERSION,
   CHECKOUT_URL,
   GITHUB_URL,
   OFFICIAL_BUILDS_SLUG,
@@ -216,6 +217,9 @@ export default function Page() {
           <h1 className="mt-4 font-brand-primary text-4xl font-semibold tracking-[-0.04em] sm:text-5xl">
             Download
           </h1>
+          <p className="mt-3 font-mono text-sm text-white/45">
+            Version {APP_VERSION}
+          </p>
           <p className="mt-5 text-lg text-white/65">
             {mode === "checkout-redirect" || mode === "routing"
               ? "Opening checkout for Official Builds…"
@@ -310,7 +314,8 @@ export default function Page() {
                   </ul>
                   <p className="text-sm text-white/50">
                     After the download starts, we open first-time setup and
-                    power settings.
+                    power settings. On macOS, allow the app once under System
+                    Settings → Privacy &amp; Security if Gatekeeper prompts.
                   </p>
                 </div>
               )}

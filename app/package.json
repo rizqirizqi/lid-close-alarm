@@ -1,6 +1,6 @@
 {
   "name": "@lid-close-alarm/app",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Step away from your laptop. Alarm screams if the lid closes.",
   "author": {
     "name": "Mgs. M. Rizqi Fadhlurrahman",
@@ -74,12 +74,14 @@
     "deb": {
       "afterRemove": "build/after-remove.sh"
     },
+    "afterSign": "build/afterSign.cjs",
     "mac": {
       "target": [
         "dmg"
       ],
       "category": "public.app-category.utilities",
-      "hardenedRuntime": true,
+      "identity": "-",
+      "hardenedRuntime": false,
       "gatekeeperAssess": false
     },
     "win": {
