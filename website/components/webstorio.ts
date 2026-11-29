@@ -1,6 +1,19 @@
-import { ORDER_TOKEN_STORAGE_KEY } from "./site";
+import {
+  APP_VERSION,
+  GITHUB_URL,
+  OFFICIAL_BUILDS_SLUG,
+  ORDER_TOKEN_STORAGE_KEY,
+} from "./site";
 
 export type CartItem = { productId: string; quantity: number };
+
+export type OrderDeliverable = {
+  id: string;
+  url: string;
+  filename: string;
+  mimeType: string | null;
+  sizeBytes?: number | null;
+};
 
 export type StoreProduct = {
   id: string;
@@ -10,14 +23,9 @@ export type StoreProduct = {
   price?: number;
   currency?: string;
   imagesJson?: string[] | string;
-};
-
-export type OrderDeliverable = {
-  id: string;
-  url: string;
-  filename: string;
-  mimeType: string | null;
-  sizeBytes?: number | null;
+  /** Present when the runtime exposes digital downloads (may be omitted on public catalog). */
+  deliverablesJson?: OrderDeliverable[] | null;
+  autoFulfillOnPaid?: boolean;
 };
 
 export type TrackedOrder = {
@@ -153,4 +161,74 @@ export async function ensureOfficialBuildsInCart(
     await sdk.addToCart(product.id, 1);
   }
   return product;
+}
+
+function normalizeDeliverables(
+  value: OrderDeliverable[] | null | undefined,
+): OrderDeliverable[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item) => item && typeof item.url === "string" && item.url.trim())
+    .map((item, index) => ({
+      id: item.id || `deliverable-${index}`,
+      url: item.url.trim(),
+      filename:
+        (item.filename && item.filename.trim()) ||
+        item.url.split("/").pop() ||
+        `download-${index + 1}`,
+      mimeType: item.mimeType ?? null,
+      sizeBytes: item.sizeBytes ?? null,
+    }));
+}
+
+/** Fallback when the storefront product payload omits digital download URLs. */
+export function officialBuildInstallersFromVersion(
+  version: string = APP_VERSION,
+): OrderDeliverable[] {
+  const base = `${GITHUB_URL}/releases/download/v${version}`;
+  return [
+    {
+      id: "linux-appimage",
+      url: `${base}/LidCloseAlarm-${version}-linux-x86_64.AppImage`,
+      filename: `LidCloseAlarm-${version}-linux-x86_64.AppImage`,
+      mimeType: "application/octet-stream",
+    },
+    {
+      id: "linux-deb",
+      url: `${base}/LidCloseAlarm-${version}-linux-amd64.deb`,
+      filename: `LidCloseAlarm-${version}-linux-amd64.deb`,
+      mimeType: "application/vnd.debian.binary-package",
+    },
+    {
+      id: "win-nsis",
+      url: `${base}/LidCloseAlarm-${version}-win-x64.exe`,
+      filename: `LidCloseAlarm-${version}-win-x64.exe`,
+      mimeType: "application/vnd.microsoft.portable-executable",
+    },
+    {
+      id: "mac-dmg",
+      url: `${base}/LidCloseAlarm-${version}-mac-arm64.dmg`,
+      filename: `LidCloseAlarm-${version}-mac-arm64.dmg`,
+      mimeType: "application/x-apple-diskimage",
+    },
+  ];
+}
+
+/**
+ * Latest Official Builds installers for a fulfilled buyer.
+ * Prefers live product deliverables; falls back to APP_VERSION GitHub assets
+ * so older order snapshots are not sticky.
+ */
+export async function loadLatestOfficialBuildDeliverables(
+  sdk: WebstorioSdk,
+  slug: string = OFFICIAL_BUILDS_SLUG,
+): Promise<OrderDeliverable[]> {
+  try {
+    const { product } = await sdk.getProductBySlug(slug);
+    const fromProduct = normalizeDeliverables(product.deliverablesJson);
+    if (fromProduct.length > 0) return fromProduct;
+  } catch {
+    // Public catalog may omit deliverablesJson by design.
+  }
+  return officialBuildInstallersFromVersion();
 }

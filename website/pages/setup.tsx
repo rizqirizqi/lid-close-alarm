@@ -1,6 +1,5 @@
-import { ArrowRight, BatteryWarning } from "lucide-react";
-import { BrandFonts, FOCUS } from "../components/brand-fonts";
-import { DOWNLOAD_URL, GITHUB_URL } from "../components/site";
+import { BatteryWarning } from "lucide-react";
+import { BrandFonts } from "../components/brand-fonts";
 
 const SETUP_STEPS = [
   {
@@ -73,7 +72,7 @@ export default function Page() {
             Steps
           </h2>
           <p className="mt-3 text-white/60">
-            Same flow whether you use Official Builds or build from source.
+            Arm protection in a few minutes after you install Official Builds.
           </p>
           <ol className="mt-10 flex flex-col gap-8">
             {SETUP_STEPS.map((step, index) => (
@@ -175,32 +174,6 @@ export default function Page() {
             (sudo/admin prompt). That clears the password and turns protection
             off.
           </p>
-        </div>
-      </section>
-
-      <section className="border-b border-white/10">
-        <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:py-20">
-          <h2 className="font-brand-primary text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">
-            Ready to install?
-          </h2>
-          <p className="mt-3 max-w-xl text-white/60">
-            Get Official Builds, or clone the repo and build from source.
-          </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <a
-              href={DOWNLOAD_URL}
-              className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-brand-primary px-5 text-sm font-semibold text-brand-bg no-underline transition-opacity hover:opacity-90 ${FOCUS}`}
-            >
-              Download
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </a>
-            <a
-              href={GITHUB_URL}
-              className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-white/20 px-5 text-sm font-medium text-brand-text no-underline transition-colors hover:border-brand-secondary/60 ${FOCUS}`}
-            >
-              View on GitHub
-            </a>
-          </div>
         </div>
       </section>
     </main>

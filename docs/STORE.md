@@ -52,11 +52,11 @@ Webstorio persists `order.returnUrl` with `ws_order_token` appended and emails t
 
 ## Fulfillment
 
-With **Auto-fulfill when paid** on Official Builds, payment success marks the order **fulfilled** and attaches the product download URLs — no per-order upload.
+With **Auto-fulfill when paid** on Official Builds, payment success marks the order **fulfilled**.
 
-Per release: update the product’s digital download URLs (dashboard or `official-builds.json`), then ship. Older paid orders keep the URLs snapshotted at checkout / fulfill time.
+The `/download` page uses the order token only as a gate. Once **fulfilled**, it loads the **latest** installer URLs from the live Official Builds product (fallback: `APP_VERSION` GitHub Release assets). Past buyers therefore get current builds without refreshing old order snapshots.
 
-Until fulfilled, the download page shows “preparing downloads” and no file URLs.
+Per release: update the product’s digital download URLs (MCP / dashboard / `official-builds.json`), bump `APP_VERSION`, and ship. Until fulfilled, the download page shows “preparing downloads” and no file URLs.
 
 **Soft paywall note:** If you host on public GitHub Release assets, anyone who finds the URL can download. The store still gates the download *page*; treat that as convenience hosting, not DRM.
 

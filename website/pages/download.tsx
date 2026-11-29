@@ -11,6 +11,7 @@ import {
 import {
   ensureOfficialBuildsInCart,
   getSdk,
+  loadLatestOfficialBuildDeliverables,
   loadPersistedOrderToken,
   persistOrderToken,
   readOrderTokenFromUrl,
@@ -78,6 +79,7 @@ export default function Page() {
   const [mode, setMode] = useState<PageMode>("routing");
   const [token, setToken] = useState<string | null>(null);
   const [order, setOrder] = useState<TrackedOrder | null>(null);
+  const [deliverables, setDeliverables] = useState<OrderDeliverable[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [retrying, setRetrying] = useState(false);
 
@@ -142,14 +144,27 @@ export default function Page() {
         setError(null);
 
         const status = result.order.status;
-        const shouldKeepPolling =
+        if (status === "fulfilled") {
+          try {
+            const latest = await loadLatestOfficialBuildDeliverables(
+              sdk!,
+              OFFICIAL_BUILDS_SLUG,
+            );
+            if (!cancelled) setDeliverables(latest);
+          } catch {
+            if (!cancelled) {
+              setDeliverables(result.order.deliverables ?? []);
+            }
+          }
+          return;
+        }
+
+        setDeliverables([]);
+        if (
           status === "pending" ||
           status === "paid" ||
-          status === "processing" ||
-          (status === "fulfilled" &&
-            (result.order.deliverables?.length ?? 0) === 0);
-
-        if (shouldKeepPolling) {
+          status === "processing"
+        ) {
           timer = window.setTimeout(poll, 4000);
         }
       } catch (err: unknown) {
@@ -197,7 +212,6 @@ export default function Page() {
     }, 400);
   }
 
-  const deliverables: OrderDeliverable[] = order?.deliverables ?? [];
   const isFulfilled = order?.status === "fulfilled";
   const isPendingPayment = order?.status === "pending";
   const isPreparing =
@@ -223,7 +237,7 @@ export default function Page() {
           <p className="mt-5 text-lg text-white/65">
             {mode === "checkout-redirect" || mode === "routing"
               ? "Opening checkout for Official Builds…"
-              : "Your installers unlock on this private order link after payment and fulfillment."}
+              : "Your private order link unlocks the latest Official Builds installers after payment."}
           </p>
         </div>
       </section>
