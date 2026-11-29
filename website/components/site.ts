@@ -9,6 +9,8 @@ export const CHECKOUT_URL = "/store/checkout";
 export const PRICING_HASH = "/#pricing";
 export const OFFICIAL_BUILDS_SLUG = "official-builds";
 export const OFFICIAL_BUILDS_PRICE_LABEL = "$14.99";
+/** Current Official Builds app version (keep in sync with app/package.json). */
+export const APP_VERSION = "0.1.1";
 export const ORDER_TOKEN_STORAGE_KEY = "lca_order_token";
 
 export const NAV_ITEMS = [
