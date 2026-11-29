@@ -1,6 +1,6 @@
 {
   "name": "lid-close-alarm",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Step away from your laptop. Alarm screams if the lid closes. Cross-platform laptop lid-close security alarm.",
   "license": "MIT",
   "author": {

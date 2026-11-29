@@ -1,6 +1,6 @@
 {
   "name": "@lid-close-alarm/daemon",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Lid Close Alarm daemon — lid detection, looping alarm, and local unlock API.",
   "license": "MIT",
   "author": {

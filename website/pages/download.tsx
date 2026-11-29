@@ -314,8 +314,8 @@ export default function Page() {
                   </ul>
                   <p className="text-sm text-white/50">
                     After the download starts, we open first-time setup and
-                    power settings. On macOS, allow the app once under System
-                    Settings → Privacy &amp; Security if Gatekeeper prompts.
+                    power settings. On macOS, open the DMG and double-click
+                    “Install Lid Close Alarm” (clears Gatekeeper quarantine).
                   </p>
                 </div>
               )}
