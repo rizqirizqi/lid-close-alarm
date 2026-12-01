@@ -32,7 +32,7 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev --filter=@lid-close-alarm/app",
-    "test": "turbo run test",
+    "test": "turbo run test && node ./install/windows/check-install-task.mjs",
     "package": "turbo run package",
     "release": "turbo run release",
     "build:daemon": "turbo run build --filter=@lid-close-alarm/daemon",
