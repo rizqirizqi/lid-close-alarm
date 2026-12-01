@@ -282,6 +282,7 @@ function spawnDaemonProcess(): void {
   daemonProcess = spawn(binary, ["--foreground"], {
     detached: false,
     stdio: "ignore",
+    windowsHide: true,
     env: {
       ...process.env,
       LID_CLOSE_ALARM_EXTERNAL_UNLOCK: "1",

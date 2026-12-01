@@ -1,3 +1,7 @@
+// Release builds on Windows use the GUI subsystem so Task Scheduler / Explorer
+// launches do not flash a console window. Debug builds keep a console for logs.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 mod alarm;
 mod config;
 mod ipc;
@@ -371,13 +375,21 @@ fn init_logging() -> Result<()> {
         .open(&log_path)?;
 
     let file_layer = fmt::layer().with_writer(std::sync::Mutex::new(file));
-    let stdout_layer = fmt::layer().with_writer(std::io::stdout);
+    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
 
-    tracing_subscriber::registry()
-        .with(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")))
-        .with(file_layer)
-        .with(stdout_layer)
-        .init();
+    // GUI-subsystem Windows builds have no console; skip stdout there.
+    if cfg!(all(windows, not(debug_assertions))) {
+        tracing_subscriber::registry()
+            .with(filter)
+            .with(file_layer)
+            .init();
+    } else {
+        tracing_subscriber::registry()
+            .with(filter)
+            .with(file_layer)
+            .with(fmt::layer().with_writer(std::io::stdout))
+            .init();
+    }
 
     Ok(())
 }
