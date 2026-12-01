@@ -3,7 +3,7 @@
   "slug": "official-builds",
   "status": "published",
   "name": "Official Builds",
-  "description": "Lifetime license for signed Linux and Windows installers (macOS coming soon). Pay once \u2014 private download after fulfillment, updates through 1.x.",
+  "description": "Lifetime license for ready-to-run Linux and Windows installers (macOS coming soon). Windows builds are unsigned \u2014 turn off Smart App Control if Windows blocks the app. Pay once \u2014 private download after fulfillment, updates through 1.x.",
   "price": 14.99,
   "compareAtPrice": null,
   "sku": "LCA-OFFICIAL-BUILDS",

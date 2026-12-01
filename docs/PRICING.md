@@ -6,7 +6,7 @@ Launch offer for Lid Close Alarm while staying open source (MIT).
 
 | Offer | Price | What you get |
 | --- | --- | --- |
-| **Official Builds** | **$14.99 USD** lifetime | Signed installers for Linux and Windows (macOS coming soon) + updates through the 1.x line |
+| **Official Builds** | **$14.99 USD** lifetime | Ready-to-run installers for Linux and Windows (macOS coming soon) + updates through the 1.x line |
 
 Source stays MIT — anyone can build from GitHub for free. Official Builds are optional convenience (no subscription). No account required to run the app.
 
@@ -38,7 +38,7 @@ Source stays MIT — anyone can build from GitHub for free. Official Builds are 
 
 - Local lid alarm alone is racing to **$0**. Don’t charge for the siren.
 - Competitors that sell convenience land around **$10–25** one-time.
-- Selling **signed binaries** keeps the code open and monetizes convenience.
+- Selling **ready-to-run installers** keeps the code open and monetizes convenience.
 
 ## What stays free forever
 
@@ -49,10 +49,10 @@ Source stays MIT — anyone can build from GitHub for free. Official Builds are 
 
 ## What Official Builds pays for
 
-- Notarized / signed / packaged installers (dmg, NSIS, AppImage/deb as available)
+- Packaged installers (NSIS, AppImage/deb; macOS DMG when available)
 - Private tokenized download page after Polar payment
 - Binary updates for the 1.x series after purchase
-- Priority triage for installer / signing issues
+- Priority triage for installer / Windows Smart App Control issues
 
 **Distribution rule:** Installers are hosted as public GitHub Release assets (under 2 GiB/file). The paid `/download?ws_order_token=…` page reveals those URLs after fulfillment — a soft paywall, not DRM.
 
@@ -65,4 +65,4 @@ Optional paid companion later (phone push, photo evidence) as a separate **Pro A
 Open source under MIT — build from GitHub anytime.
 
 **Official Builds — $14.99 once (USD), lifetime**  
-Signed installers via Polar. Private download link after fulfillment (also emailed). Purchases support the project.
+Ready-to-run installers via Polar. Private download link after fulfillment (also emailed). Purchases support the project. Windows builds are unsigned — see `/setup` if Smart App Control blocks the app.

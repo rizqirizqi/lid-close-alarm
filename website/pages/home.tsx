@@ -390,6 +390,22 @@ function GetBuilds() {
                 .
               </dd>
             </div>
+            <div>
+              <dt className="font-medium text-brand-text">
+                Windows says Smart App Control blocked the app?
+              </dt>
+              <dd className="mt-2 text-sm leading-6 text-white/60">
+                Official Windows builds are unsigned. Turn Smart App Control Off
+                in Windows Security, then run the installer again — see{" "}
+                <a
+                  href={`${SETUP_URL}#windows`}
+                  className="text-brand-secondary no-underline hover:underline"
+                >
+                  Windows setup
+                </a>
+                .
+              </dd>
+            </div>
           </dl>
         </div>
       </section>

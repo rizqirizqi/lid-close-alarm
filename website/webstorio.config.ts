@@ -79,7 +79,7 @@ export default defineConfig({
       seo: {
         title: "Download Official Builds — Lid Close Alarm",
         description:
-          "Buy Official Builds and download signed installers after payment. Your receipt email includes the private download link.",
+          "Buy Official Builds and download ready-to-run installers after payment. Your receipt email includes the private download link.",
         ogImage: "assets/dashboard-protected.jpg",
       },
     },
@@ -91,9 +91,9 @@ export default defineConfig({
       seo: {
         title: "First-time setup & power settings — Lid Close Alarm",
         description:
-          "Arm protection in four steps and set lid-close power settings so the alarm keeps sounding on Linux and Windows.",
+          "Arm protection in four steps, fix Windows Smart App Control blocks, and set lid-close power settings so the alarm keeps sounding.",
         keywords:
-          "lid close alarm setup, laptop power settings, prevent sleep lid close, first time setup",
+          "lid close alarm setup, smart app control, windows unsigned app, laptop power settings, prevent sleep lid close, first time setup",
         ogImage: "assets/dashboard-protected.jpg",
       },
     },

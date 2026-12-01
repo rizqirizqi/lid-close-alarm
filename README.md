@@ -79,6 +79,16 @@ Full build, IPC, and service docs: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
 3. Open **Dashboard** and turn protection **On**
 4. Close the lid — the alarm loops until you enter the password on the unlock overlay
 
+### Windows: Smart App Control
+
+Official Windows builds are **unsigned**. If Windows blocks `Lid Close Alarm.exe` (“could not verify its publisher”):
+
+1. **Windows Security** → **App & browser control** → **Smart App Control settings**
+2. Set Smart App Control to **Off**
+3. Reinstall or launch the app again
+
+Turning SAC Off is usually permanent without a Windows reset. Site copy: `/setup#windows`.
+
 ## Power settings (important)
 
 If the OS suspends immediately on lid close, sound may cut out. While alarming, the daemon inhibits sleep, but aggressive power policies can still win.

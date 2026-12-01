@@ -355,7 +355,9 @@ export default function Page() {
                   </ul>
                   <p className="text-sm text-white/50">
                     After the download starts, we open first-time setup and
-                    power settings.
+                    power settings. On Windows, if Smart App Control blocks the
+                    app, follow the Windows steps on that page — builds are
+                    unsigned on purpose.
                   </p>
                 </div>
               )}

@@ -81,7 +81,16 @@ Actions → **Release** → Run workflow → enter version label to rebuild inst
 
 ## Signing
 
-### Current (ad-hoc macOS)
+### Current
+
+**Windows — unsigned (intentional)**
+
+- No Authenticode / Azure Artifact Signing for now (cost vs. app size)
+- Smart App Control may block `Lid Close Alarm.exe` with “could not verify its publisher”
+- Workaround for buyers: Windows Security → App & browser control → Smart App Control → **Off**, then reinstall/run (turning Off is usually permanent without a Windows reset)
+- Documented on `/setup` and product copy — do not claim Windows builds are signed
+
+**macOS — ad-hoc**
 
 Until Apple Developer ID + notarization secrets are configured:
 
@@ -90,8 +99,7 @@ Until Apple Developer ID + notarization secrets are configured:
 - `afterSign` + a Release job step run `codesign --verify --deep --strict` so broken Apple Silicon seals cannot ship
 - Quarantined downloads: double-click **Install Lid Close Alarm** in the DMG (copies to Applications, `xattr -cr`, launches). Fallback: Privacy & Security → Open Anyway (see `/setup`)
 
-### Later (Developer ID)
+### Later (optional)
 
 - macOS: set `CSC_LINK`, `CSC_KEY_PASSWORD`, Apple notarization secrets; set a real `mac.identity`, turn `hardenedRuntime` on, drop forced ad-hoc `-`
-- Windows: Authenticode cert via electron-builder env
-- Disclose on the download page until notarized builds ship
+- Windows: Authenticode or Azure Artifact Signing via electron-builder, only if volume justifies it

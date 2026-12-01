@@ -54,7 +54,74 @@ export default function Page() {
           </h1>
           <p className="mt-5 max-w-2xl text-lg leading-7 text-white/65">
             Get protection armed in a few minutes. Then check power settings so
-            the alarm can keep sounding if the lid closes.
+            the alarm can keep sounding if the lid closes. On Windows, also check
+            Smart App Control if the app is blocked.
+          </p>
+        </div>
+      </section>
+
+      <section
+        id="windows"
+        className="scroll-mt-24 border-b border-white/10"
+        aria-labelledby="windows-heading"
+      >
+        <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:py-20">
+          <p className="font-brand-primary text-sm tracking-[0.08em] text-brand-primary uppercase">
+            Windows
+          </p>
+          <h2
+            id="windows-heading"
+            className="mt-2 font-brand-primary text-2xl font-semibold tracking-[-0.03em] sm:text-3xl"
+          >
+            Smart App Control blocked the app?
+          </h2>
+          <p className="mt-4 text-white/60">
+            Official Windows builds are unsigned. If Windows shows “Smart App
+            Control blocked an app that may be unsafe” for{" "}
+            <span className="font-mono text-sm text-white/75">
+              Lid Close Alarm.exe
+            </span>
+            , turn Smart App Control off, then install or run the app again.
+          </p>
+          <ol className="mt-8 flex flex-col gap-5 text-sm leading-6 text-white/65">
+            <li className="flex gap-4">
+              <span
+                className="font-brand-primary w-8 shrink-0 tracking-[0.08em] text-brand-primary uppercase"
+                aria-hidden="true"
+              >
+                01
+              </span>
+              <span>
+                Open <strong className="font-medium text-brand-text">Windows Security</strong>{" "}
+                → <strong className="font-medium text-brand-text">App &amp; browser control</strong>{" "}
+                → <strong className="font-medium text-brand-text">Smart App Control settings</strong>.
+              </span>
+            </li>
+            <li className="flex gap-4">
+              <span
+                className="font-brand-primary w-8 shrink-0 tracking-[0.08em] text-brand-primary uppercase"
+                aria-hidden="true"
+              >
+                02
+              </span>
+              <span>
+                Set Smart App Control to{" "}
+                <strong className="font-medium text-brand-text">Off</strong>.
+              </span>
+            </li>
+            <li className="flex gap-4">
+              <span
+                className="font-brand-primary w-8 shrink-0 tracking-[0.08em] text-brand-primary uppercase"
+                aria-hidden="true"
+              >
+                03
+              </span>
+              <span>Reinstall or launch Lid Close Alarm again.</span>
+            </li>
+          </ol>
+          <p className="mt-6 text-sm leading-6 text-white/50">
+            Turning Smart App Control Off is usually permanent unless you reset
+            Windows. There is no “Allow this app” option for unsigned installers.
           </p>
         </div>
       </section>
