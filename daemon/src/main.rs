@@ -79,6 +79,11 @@ async fn main() -> Result<()> {
         let mut sm = state.write();
         sm.lid_closed = monitor.initial_lid_closed();
         sm.is_docked = monitor.initial_docked();
+        tracing::info!(
+            lid_closed = sm.lid_closed,
+            is_docked = sm.is_docked,
+            "platform initial state"
+        );
         if config.read().enabled && config.read().password_is_set() {
             sm.set_armed(true);
         }
@@ -127,6 +132,7 @@ async fn main() -> Result<()> {
                         handle_lid_event(lid_event, &config, &state, &event_tx).await?;
                     }
                     PlatformEvent::Docked(docked) => {
+                        tracing::info!(is_docked = docked, "docked state changed");
                         state.write().is_docked = docked;
                     }
                 }
@@ -222,6 +228,17 @@ async fn maybe_trigger_alarm(
     let cfg = config.read();
     let sm = state.read();
     let should = sm.should_trigger_alarm(cfg.enabled, cfg.password_is_set(), cfg.skip_when_docked);
+    if !should {
+        tracing::info!(
+            enabled = cfg.enabled,
+            password_is_set = cfg.password_is_set(),
+            skip_when_docked = cfg.skip_when_docked,
+            is_docked = sm.is_docked,
+            lid_closed = sm.lid_closed,
+            state = ?sm.state,
+            "lid-close did not trigger alarm"
+        );
+    }
     drop(sm);
     drop(cfg);
 

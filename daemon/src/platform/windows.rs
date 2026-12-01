@@ -3,8 +3,17 @@ use anyhow::{Context, Result};
 use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
-use windows::Win32::Graphics::Gdi::{EnumDisplayDevicesW, DISPLAY_DEVICEW, DISPLAY_DEVICE_ACTIVE};
+use windows::Win32::Devices::Display::{
+    GetDisplayConfigBufferSizes, QueryDisplayConfig, DISPLAYCONFIG_MODE_INFO,
+    DISPLAYCONFIG_OUTPUT_TECHNOLOGY_DISPLAYPORT_EMBEDDED,
+    DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INTERNAL, DISPLAYCONFIG_OUTPUT_TECHNOLOGY_LVDS,
+    DISPLAYCONFIG_OUTPUT_TECHNOLOGY_UDI_EMBEDDED, DISPLAYCONFIG_PATH_INFO,
+    DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY, QDC_ONLY_ACTIVE_PATHS,
+};
+use windows::Win32::Foundation::{ERROR_SUCCESS, HWND, LPARAM, LRESULT, WPARAM};
+use windows::Win32::Graphics::Gdi::{
+    EnumDisplayDevicesW, DISPLAY_DEVICEW, DISPLAY_DEVICE_ACTIVE, DISPLAY_DEVICE_MIRRORING_DRIVER,
+};
 use windows::Win32::System::Power::{
     RegisterPowerSettingNotification, UnregisterPowerSettingNotification, HPOWERNOTIFY,
     SetThreadExecutionState, ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED,
@@ -66,38 +75,104 @@ pub fn spawn_docked_monitor(tx: mpsc::Sender<PlatformEvent>, initial: bool) {
 }
 
 fn query_is_docked() -> bool {
-    let mut device = DISPLAY_DEVICEW {
+    match count_active_external_outputs() {
+        Some(count) => count > 0,
+        None => count_active_monitors_fallback() > 1,
+    }
+}
+
+fn is_embedded_output(tech: DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY) -> bool {
+    matches!(
+        tech,
+        DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INTERNAL
+            | DISPLAYCONFIG_OUTPUT_TECHNOLOGY_LVDS
+            | DISPLAYCONFIG_OUTPUT_TECHNOLOGY_DISPLAYPORT_EMBEDDED
+            | DISPLAYCONFIG_OUTPUT_TECHNOLOGY_UDI_EMBEDDED
+    )
+}
+
+fn count_active_external_outputs() -> Option<u32> {
+    unsafe {
+        let mut path_count = 0u32;
+        let mut mode_count = 0u32;
+        let size_status =
+            GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &mut path_count, &mut mode_count);
+        if size_status != ERROR_SUCCESS {
+            return None;
+        }
+
+        let mut paths = vec![DISPLAYCONFIG_PATH_INFO::default(); path_count as usize];
+        let mut modes = vec![DISPLAYCONFIG_MODE_INFO::default(); mode_count as usize];
+        let query_status = QueryDisplayConfig(
+            QDC_ONLY_ACTIVE_PATHS,
+            &mut path_count,
+            paths.as_mut_ptr(),
+            &mut mode_count,
+            modes.as_mut_ptr(),
+            None,
+        );
+        if query_status != ERROR_SUCCESS {
+            return None;
+        }
+
+        let mut external = 0u32;
+        for path in paths.iter().take(path_count as usize) {
+            if !path.targetInfo.targetAvailable.as_bool() {
+                continue;
+            }
+            if !is_embedded_output(path.targetInfo.outputTechnology) {
+                external += 1;
+            }
+        }
+        Some(external)
+    }
+}
+
+fn count_active_monitors_fallback() -> u32 {
+    let mut adapter = DISPLAY_DEVICEW {
         cb: std::mem::size_of::<DISPLAY_DEVICEW>() as u32,
         ..Default::default()
     };
-
-    let mut active_external = 0u32;
-    let mut index = 0u32;
+    let mut active_monitors = 0u32;
+    let mut adapter_index = 0u32;
 
     loop {
-        let ok = unsafe { EnumDisplayDevicesW(None, index, &mut device, Default::default()) };
+        let ok = unsafe { EnumDisplayDevicesW(None, adapter_index, &mut adapter, Default::default()) };
         if !ok.as_bool() {
             break;
         }
-        index += 1;
+        adapter_index += 1;
 
-        let name = String::from_utf16_lossy(
-            &device
-                .DeviceName
-                .iter()
-                .take_while(|&&c| c != 0)
-                .copied()
-                .collect::<Vec<_>>(),
-        );
+        if !adapter.StateFlags.contains(DISPLAY_DEVICE_ACTIVE)
+            || adapter.StateFlags.contains(DISPLAY_DEVICE_MIRRORING_DRIVER)
+        {
+            continue;
+        }
 
-        let is_active = device.StateFlags.contains(DISPLAY_DEVICE_ACTIVE);
-        let is_internal = name.contains("Integrated") || name.contains("internal");
-        if is_active && !is_internal {
-            active_external += 1;
+        let adapter_name = windows::core::PCWSTR(adapter.DeviceName.as_ptr());
+        let mut monitor = DISPLAY_DEVICEW {
+            cb: std::mem::size_of::<DISPLAY_DEVICEW>() as u32,
+            ..Default::default()
+        };
+        let mut monitor_index = 0u32;
+        loop {
+            let monitor_ok = unsafe {
+                EnumDisplayDevicesW(adapter_name, monitor_index, &mut monitor, Default::default())
+            };
+            if !monitor_ok.as_bool() {
+                break;
+            }
+            monitor_index += 1;
+
+            if monitor.StateFlags.contains(DISPLAY_DEVICE_ACTIVE)
+                && !monitor.StateFlags.contains(DISPLAY_DEVICE_MIRRORING_DRIVER)
+            {
+                active_monitors += 1;
+            }
         }
     }
 
-    active_external > 0
+    active_monitors
 }
 
 fn run_power_message_loop(tx: mpsc::Sender<bool>) -> Result<()> {
