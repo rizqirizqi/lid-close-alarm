@@ -61,6 +61,45 @@ export default function Page() {
       </section>
 
       <section
+        id="first-time"
+        className="scroll-mt-24 border-b border-white/10"
+        aria-labelledby="first-time-heading"
+      >
+        <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:py-20">
+          <h2
+            id="first-time-heading"
+            className="font-brand-primary text-2xl font-semibold tracking-[-0.03em] sm:text-3xl"
+          >
+            Steps
+          </h2>
+          <p className="mt-3 text-white/60">
+            Arm protection in a few minutes after you install Official Builds.
+          </p>
+          <ol className="mt-10 flex flex-col gap-8">
+            {SETUP_STEPS.map((step, index) => (
+              <li key={step.title} className="flex gap-5">
+                <p
+                  className="font-brand-primary w-10 shrink-0 text-sm tracking-[0.14em] text-brand-primary uppercase"
+                  aria-hidden="true"
+                >
+                  {String(index + 1).padStart(2, "0")}
+                </p>
+                <div>
+                  <h3 className="font-brand-primary text-xl font-medium tracking-[-0.02em]">
+                    <span className="sr-only">Step {index + 1}. </span>
+                    {step.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-white/60">
+                    {step.body}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section
         id="windows"
         className="scroll-mt-24 border-b border-white/10"
         aria-labelledby="windows-heading"
@@ -134,45 +173,6 @@ export default function Page() {
             Windows. There is no “Allow this app” option for unsigned
             installers.
           </p>
-        </div>
-      </section>
-
-      <section
-        id="first-time"
-        className="scroll-mt-24 border-b border-white/10"
-        aria-labelledby="first-time-heading"
-      >
-        <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:py-20">
-          <h2
-            id="first-time-heading"
-            className="font-brand-primary text-2xl font-semibold tracking-[-0.03em] sm:text-3xl"
-          >
-            Steps
-          </h2>
-          <p className="mt-3 text-white/60">
-            Arm protection in a few minutes after you install Official Builds.
-          </p>
-          <ol className="mt-10 flex flex-col gap-8">
-            {SETUP_STEPS.map((step, index) => (
-              <li key={step.title} className="flex gap-5">
-                <p
-                  className="font-brand-primary w-10 shrink-0 text-sm tracking-[0.14em] text-brand-primary uppercase"
-                  aria-hidden="true"
-                >
-                  {String(index + 1).padStart(2, "0")}
-                </p>
-                <div>
-                  <h3 className="font-brand-primary text-xl font-medium tracking-[-0.02em]">
-                    <span className="sr-only">Step {index + 1}. </span>
-                    {step.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-6 text-white/60">
-                    {step.body}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ol>
         </div>
       </section>
 
