@@ -1,8 +1,12 @@
 import { execFile, spawn } from "node:child_process";
 import fs from "node:fs";
+import path from "node:path";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
+
+const WINDOWS_SUB_BUTTONS_GUID = "4f971e89-eebd-4455-a8de-9e59040e7347";
+const WINDOWS_LIDACTION_GUID = "5ca83367-6e45-459f-a27b-476b1d01c936";
 
 export type LidCloseActionKind =
   | "do_nothing"
@@ -158,16 +162,128 @@ async function runCommand(command: string, args: string[]): Promise<string> {
     windowsHide: true,
     maxBuffer: 1024 * 1024,
   });
-  return stdout.trim();
+  return String(stdout).trim();
+}
+
+function decodeWindowsConsoleOutput(buffer: Buffer): string {
+  const nullCount = buffer.reduce((count, byte) => count + (byte === 0 ? 1 : 0), 0);
+  const text =
+    nullCount > buffer.length / 4
+      ? buffer.toString("utf16le")
+      : buffer.toString("utf8");
+  return text.replace(/^\uFEFF/, "").replace(/\0/g, "").trim();
+}
+
+function windowsPowerCfgPath(): string {
+  return path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "powercfg.exe");
+}
+
+async function runWindowsPowerCfg(args: string[]): Promise<string> {
+  const candidates = [windowsPowerCfgPath(), "powercfg.exe", "powercfg"];
+  let lastError: unknown;
+
+  for (const command of candidates) {
+    try {
+      const { stdout } = await execFileAsync(command, args, {
+        timeout: 8_000,
+        windowsHide: true,
+        encoding: "buffer",
+        maxBuffer: 1024 * 1024,
+      });
+      return decodeWindowsConsoleOutput(stdout);
+    } catch (error) {
+      lastError = error;
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error("powercfg failed");
 }
 
 function parseWindowsPowercfgIndexes(output: string): { ac?: string; dc?: string } {
-  const acMatch = output.match(/Current AC Power Setting Index:\s*(0x[0-9a-fA-F]+|\d+)/i);
-  const dcMatch = output.match(/Current DC Power Setting Index:\s*(0x[0-9a-fA-F]+|\d+)/i);
+  const normalized = output.replace(/\r\n/g, "\n");
+  const acMatch =
+    normalized.match(/AC Power Setting Index:\s*(0x[0-9a-fA-F]+|\d+)/i) ??
+    normalized.match(/ACSettingIndex\s*[:=]\s*(0x[0-9a-fA-F]+|\d+)/i);
+  const dcMatch =
+    normalized.match(/DC Power Setting Index:\s*(0x[0-9a-fA-F]+|\d+)/i) ??
+    normalized.match(/DCSettingIndex\s*[:=]\s*(0x[0-9a-fA-F]+|\d+)/i);
   return {
     ac: acMatch?.[1],
     dc: dcMatch?.[1],
   };
+}
+
+async function readWindowsLidIndexesViaPowerCfg(): Promise<{ ac?: string; dc?: string }> {
+  const queryArgsList = [
+    ["/QH", "SCHEME_CURRENT", "SUB_BUTTONS", "LIDACTION"],
+    ["/QH", "SCHEME_CURRENT", WINDOWS_SUB_BUTTONS_GUID, WINDOWS_LIDACTION_GUID],
+    ["/QUERY", "SCHEME_CURRENT", "SUB_BUTTONS", "LIDACTION"],
+    ["/QUERY", "SCHEME_CURRENT", WINDOWS_SUB_BUTTONS_GUID, WINDOWS_LIDACTION_GUID],
+  ];
+
+  for (const args of queryArgsList) {
+    try {
+      const output = await runWindowsPowerCfg(args);
+      const indexes = parseWindowsPowercfgIndexes(output);
+      if (indexes.ac || indexes.dc) {
+        return indexes;
+      }
+    } catch {
+      // try next query form
+    }
+  }
+
+  return {};
+}
+
+async function readWindowsLidIndexesViaPowerShell(): Promise<{ ac?: string; dc?: string }> {
+  const script = `
+$ErrorActionPreference = 'Stop'
+$active = & powercfg.exe /getactivescheme
+if ($active -notmatch '([0-9a-fA-F-]{36})') { throw 'Could not resolve active power scheme' }
+$scheme = $Matches[1]
+$path = "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Power\\User\\PowerSchemes\\$scheme\\${WINDOWS_SUB_BUTTONS_GUID}\\${WINDOWS_LIDACTION_GUID}"
+$props = Get-ItemProperty -LiteralPath $path -ErrorAction SilentlyContinue
+if (-not $props) {
+  # Fall back to powercfg hidden query and emit machine-readable indexes.
+  $out = & powercfg.exe /QH $scheme ${WINDOWS_SUB_BUTTONS_GUID} ${WINDOWS_LIDACTION_GUID} 2>&1 | Out-String
+  $ac = [regex]::Match($out, 'AC Power Setting Index:\\s*(0x[0-9a-fA-F]+|\\d+)', 'IgnoreCase').Groups[1].Value
+  $dc = [regex]::Match($out, 'DC Power Setting Index:\\s*(0x[0-9a-fA-F]+|\\d+)', 'IgnoreCase').Groups[1].Value
+  Write-Output "AC=$ac"
+  Write-Output "DC=$dc"
+  exit 0
+}
+Write-Output ("AC=0x{0:X8}" -f [int]$props.ACSettingIndex)
+Write-Output ("DC=0x{0:X8}" -f [int]$props.DCSettingIndex)
+`;
+
+  const output = await runCommand("powershell.exe", [
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-Command",
+    script,
+  ]);
+
+  const ac = output.match(/^AC=(.+)$/m)?.[1]?.trim();
+  const dc = output.match(/^DC=(.+)$/m)?.[1]?.trim();
+  return {
+    ac: ac && ac !== "" ? ac : undefined,
+    dc: dc && dc !== "" ? dc : undefined,
+  };
+}
+
+async function readWindowsLidIndexes(): Promise<{ ac?: string; dc?: string }> {
+  const fromPowerCfg = await readWindowsLidIndexesViaPowerCfg();
+  if (fromPowerCfg.ac || fromPowerCfg.dc) {
+    return fromPowerCfg;
+  }
+
+  try {
+    return await readWindowsLidIndexesViaPowerShell();
+  } catch {
+    return {};
+  }
 }
 
 async function getWindowsStatus(): Promise<LidClosePowerStatus> {
@@ -178,14 +294,13 @@ async function getWindowsStatus(): Promise<LidClosePowerStatus> {
   ];
 
   try {
-    const output = await runCommand("powercfg", ["/query", "SCHEME_CURRENT", "SUB_BUTTONS", "LIDACTION"]);
-    const indexes = parseWindowsPowercfgIndexes(output);
+    const indexes = await readWindowsLidIndexes();
     const sources: LidClosePowerSourceStatus[] = [];
 
-    if (indexes.ac) {
+    if (indexes.ac !== undefined) {
       sources.push(makeSource("ac", "Plugged in", indexes.ac));
     }
-    if (indexes.dc) {
+    if (indexes.dc !== undefined) {
       sources.push(makeSource("battery", "On battery", indexes.dc));
     }
 
@@ -195,8 +310,9 @@ async function getWindowsStatus(): Promise<LidClosePowerStatus> {
         supported: true,
         checked: false,
         needsAttention: true,
-        canFix: false,
-        summary: "Could not read the Windows lid-close power setting.",
+        canFix: true,
+        summary:
+          "Could not read the Windows lid-close power setting. You can still set it to Do nothing from here, or open Power Settings.",
         sources: [],
         guideSteps,
         settingsCommandAvailable: true,
@@ -227,7 +343,7 @@ async function getWindowsStatus(): Promise<LidClosePowerStatus> {
       supported: true,
       checked: false,
       needsAttention: true,
-      canFix: false,
+      canFix: true,
       summary: error instanceof Error ? error.message : "Failed to query Windows lid-close settings",
       sources: [],
       guideSteps,
@@ -405,9 +521,23 @@ async function findLinuxWritableSchema(): Promise<string | null> {
 }
 
 async function fixWindowsLidClose(): Promise<void> {
-  await runCommand("powercfg", ["/setacvalueindex", "SCHEME_CURRENT", "SUB_BUTTONS", "LIDACTION", "0"]);
-  await runCommand("powercfg", ["/setdcvalueindex", "SCHEME_CURRENT", "SUB_BUTTONS", "LIDACTION", "0"]);
-  await runCommand("powercfg", ["/setactive", "SCHEME_CURRENT"]);
+  const attempts: string[][] = [
+    ["/setacvalueindex", "SCHEME_CURRENT", "SUB_BUTTONS", "LIDACTION", "0"],
+    ["/setdcvalueindex", "SCHEME_CURRENT", "SUB_BUTTONS", "LIDACTION", "0"],
+    ["/setacvalueindex", "SCHEME_CURRENT", WINDOWS_SUB_BUTTONS_GUID, WINDOWS_LIDACTION_GUID, "0"],
+    ["/setdcvalueindex", "SCHEME_CURRENT", WINDOWS_SUB_BUTTONS_GUID, WINDOWS_LIDACTION_GUID, "0"],
+  ];
+
+  // Prefer alias form; if either fails, retry with explicit GUIDs.
+  try {
+    await runWindowsPowerCfg(attempts[0]);
+    await runWindowsPowerCfg(attempts[1]);
+  } catch {
+    await runWindowsPowerCfg(attempts[2]);
+    await runWindowsPowerCfg(attempts[3]);
+  }
+
+  await runWindowsPowerCfg(["/setactive", "SCHEME_CURRENT"]);
 }
 
 async function fixLinuxLidClose(): Promise<void> {
@@ -436,7 +566,7 @@ export async function fixLidCloseToDoNothing(): Promise<LidClosePowerFixResult> 
     }
 
     const status = await getLidClosePowerStatus();
-    if (status.needsAttention) {
+    if (status.checked && status.needsAttention) {
       return {
         ok: false,
         message:
@@ -448,7 +578,15 @@ export async function fixLidCloseToDoNothing(): Promise<LidClosePowerFixResult> 
     return {
       ok: true,
       message: "Lid-close is now set to Do nothing for battery and plugged in.",
-      status,
+      status: status.checked
+        ? status
+        : {
+            ...status,
+            checked: true,
+            needsAttention: false,
+            canFix: false,
+            summary: "Lid-close was set to Do nothing. Recheck if you want to confirm the OS value.",
+          },
     };
   } catch (error) {
     const status = await getLidClosePowerStatus();
