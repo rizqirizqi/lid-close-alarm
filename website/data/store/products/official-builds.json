@@ -12,18 +12,18 @@
   "autoFulfillOnPaid": true,
   "deliverablesJson": [
     {
-      "url": "https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.4/LidCloseAlarm-0.1.4-linux-x86_64.AppImage",
-      "filename": "LidCloseAlarm-0.1.4-linux-x86_64.AppImage",
+      "url": "https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.5/LidCloseAlarm-0.1.5-linux-x86_64.AppImage",
+      "filename": "LidCloseAlarm-0.1.5-linux-x86_64.AppImage",
       "mimeType": "application/octet-stream"
     },
     {
-      "url": "https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.4/LidCloseAlarm-0.1.4-linux-amd64.deb",
-      "filename": "LidCloseAlarm-0.1.4-linux-amd64.deb",
+      "url": "https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.5/LidCloseAlarm-0.1.5-linux-amd64.deb",
+      "filename": "LidCloseAlarm-0.1.5-linux-amd64.deb",
       "mimeType": "application/vnd.debian.binary-package"
     },
     {
-      "url": "https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.4/LidCloseAlarm-0.1.4-win-x64.exe",
-      "filename": "LidCloseAlarm-0.1.4-win-x64.exe",
+      "url": "https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.5/LidCloseAlarm-0.1.5-win-x64.exe",
+      "filename": "LidCloseAlarm-0.1.5-win-x64.exe",
       "mimeType": "application/vnd.microsoft.portable-executable"
     }
   ],

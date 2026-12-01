@@ -1,6 +1,6 @@
 {
   "name": "@lid-close-alarm/app",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Step away from your laptop. Alarm screams if the lid closes.",
   "author": {
     "name": "Mgs. M. Rizqi Fadhlurrahman",

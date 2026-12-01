@@ -10,7 +10,7 @@ export const PRICING_HASH = "/#pricing";
 export const OFFICIAL_BUILDS_SLUG = "official-builds";
 export const OFFICIAL_BUILDS_PRICE_LABEL = "$14.99";
 /** Current Official Builds app version (keep in sync with app/package.json). */
-export const APP_VERSION = "0.1.4";
+export const APP_VERSION = "0.1.5";
 export const ORDER_TOKEN_STORAGE_KEY = "lca_order_token";
 
 export const NAV_ITEMS = [
