@@ -1,4 +1,3 @@
-import { BatteryWarning } from "lucide-react";
 import { BrandFonts } from "../components/brand-fonts";
 
 const SETUP_STEPS = [
@@ -26,21 +25,6 @@ const SETUP_STEPS = [
     id: "verify",
     title: "Close the lid to verify",
     body: "The alarm loops until you enter the password on the unlock overlay. Opening the lid does not stop it.",
-  },
-] as const;
-
-const POWER_ROWS = [
-  {
-    os: "Linux (GNOME/KDE)",
-    action: "Do nothing (or suspend with delay)",
-  },
-  {
-    os: "Windows",
-    action: "Do nothing (battery and plugged in)",
-  },
-  {
-    os: "macOS",
-    action: "Coming soon",
   },
 ] as const;
 
@@ -100,75 +84,11 @@ export default function Page() {
                 <div className="min-w-0 flex-1">
                   <h3 className="font-brand-primary text-xl font-medium tracking-[-0.02em]">
                     <span className="sr-only">Step {index + 1}. </span>
-                    {step.id === "power" ? (
-                      <span className="inline-flex items-center gap-2">
-                        <BatteryWarning
-                          className="size-5 shrink-0 text-brand-primary"
-                          aria-hidden="true"
-                        />
-                        {step.title}
-                      </span>
-                    ) : (
-                      step.title
-                    )}
+                    {step.title}
                   </h3>
                   <p className="mt-2 text-sm leading-6 text-white/60">
                     {step.body}
                   </p>
-                  {step.id === "power" ? (
-                    <>
-                      <p className="mt-3 text-sm leading-6 text-white/50">
-                        While alarming, Lid Close Alarm tries to keep the
-                        machine awake — but aggressive power policies can still
-                        win. Set lid-close to{" "}
-                        <strong className="font-medium text-brand-text">
-                          Do nothing
-                        </strong>{" "}
-                        for best results.
-                      </p>
-                      <div className="mt-6 overflow-x-auto rounded-xl border border-white/10">
-                        <table className="w-full min-w-[28rem] text-left text-sm">
-                          <caption className="sr-only">
-                            Recommended lid-close action by operating system
-                          </caption>
-                          <thead className="border-b border-white/10 bg-white/[0.03]">
-                            <tr>
-                              <th
-                                scope="col"
-                                className="px-4 py-3 font-brand-primary font-medium tracking-[-0.02em] text-brand-text"
-                              >
-                                OS
-                              </th>
-                              <th
-                                scope="col"
-                                className="px-4 py-3 font-brand-primary font-medium tracking-[-0.02em] text-brand-text"
-                              >
-                                Recommended lid-close action
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {POWER_ROWS.map((row) => (
-                              <tr
-                                key={row.os}
-                                className="border-b border-white/10 last:border-b-0"
-                              >
-                                <th
-                                  scope="row"
-                                  className="px-4 py-3.5 font-medium text-brand-text"
-                                >
-                                  {row.os}
-                                </th>
-                                <td className="px-4 py-3.5 text-white/65">
-                                  {row.action}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </>
-                  ) : null}
                 </div>
               </li>
             ))}
