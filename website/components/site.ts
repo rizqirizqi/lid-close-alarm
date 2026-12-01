@@ -31,7 +31,7 @@ export const OFFICIAL_PLAN = {
   cta: "Buy Official Builds",
   href: CHECKOUT_URL,
   points: [
-    "Apps for Linux, Windows, and macOS",
+    "Apps for Linux and Windows (macOS coming soon)",
     "Lifetime — pay once, no subscription",
     "Includes updates",
     "Private download link by email",

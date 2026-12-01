@@ -2,7 +2,7 @@ import { defineConfig } from "@webstorio/cli/config";
 
 const TITLE = "Lid Close Alarm — laptop lid security alarm";
 const DESCRIPTION =
-  "Step away from your laptop. Alarm screams if the lid closes. Cross-platform laptop deterrent for Linux, Windows, and macOS. Open source, local-first.";
+  "Step away from your laptop. Alarm screams if the lid closes. Cross-platform laptop deterrent for Linux and Windows (macOS coming soon). Open source, local-first.";
 
 export default defineConfig({
   name: "Lid Close Alarm",
@@ -67,7 +67,7 @@ export default defineConfig({
       seo: {
         title: "Pricing — Lid Close Alarm",
         description:
-          "Official Builds pricing is on the homepage. $14.99 lifetime ready-to-run apps for Linux, Windows, and macOS.",
+          "Official Builds pricing is on the homepage. $14.99 lifetime ready-to-run apps for Linux and Windows (macOS coming soon).",
         ogImage: "assets/dashboard-protected.jpg",
       },
     },
@@ -91,7 +91,7 @@ export default defineConfig({
       seo: {
         title: "First-time setup & power settings — Lid Close Alarm",
         description:
-          "Arm protection in four steps and set lid-close power settings so the alarm keeps sounding on Linux, Windows, and macOS.",
+          "Arm protection in four steps and set lid-close power settings so the alarm keeps sounding on Linux and Windows.",
         keywords:
           "lid close alarm setup, laptop power settings, prevent sleep lid close, first time setup",
         ogImage: "assets/dashboard-protected.jpg",

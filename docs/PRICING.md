@@ -6,7 +6,7 @@ Launch offer for Lid Close Alarm while staying open source (MIT).
 
 | Offer | Price | What you get |
 | --- | --- | --- |
-| **Official Builds** | **$14.99 USD** lifetime | Signed installers for Linux, Windows, and macOS + updates through the 1.x line |
+| **Official Builds** | **$14.99 USD** lifetime | Signed installers for Linux and Windows (macOS coming soon) + updates through the 1.x line |
 
 Source stays MIT — anyone can build from GitHub for free. Official Builds are optional convenience (no subscription). No account required to run the app.
 

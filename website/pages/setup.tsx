@@ -4,7 +4,7 @@ import { BrandFonts } from "../components/brand-fonts";
 const SETUP_STEPS = [
   {
     title: "Start the app",
-    body: "Open Lid Close Alarm after install. On macOS, prefer double-clicking “Install Lid Close Alarm” in the DMG (copies to Applications, clears quarantine, and launches). If Gatekeeper still blocks, use System Settings → Privacy & Security → Open Anyway. Use the Service tab if you want it to start automatically in the background.",
+    body: "Open Lid Close Alarm after install. Use the Service tab if you want it to start automatically in the background.",
   },
   {
     title: "Set a password",
@@ -31,7 +31,7 @@ const POWER_ROWS = [
   },
   {
     os: "macOS",
-    action: "Prevent sleep where possible; pmset if needed",
+    action: "Coming soon",
   },
 ] as const;
 

@@ -3,12 +3,14 @@
   "slug": "official-builds",
   "status": "published",
   "name": "Official Builds",
-  "description": "Lifetime license for signed Linux, Windows, and macOS installers. Pay once — private download after fulfillment, updates through 1.x.",
+  "description": "Lifetime license for signed Linux and Windows installers (macOS coming soon). Pay once \u2014 private download after fulfillment, updates through 1.x.",
   "price": 14.99,
   "compareAtPrice": null,
   "sku": "LCA-OFFICIAL-BUILDS",
   "stockQuantity": null,
-  "imagesJson": ["/assets/dashboard-protected.jpg"],
+  "imagesJson": [
+    "/assets/dashboard-protected.jpg"
+  ],
   "autoFulfillOnPaid": true,
   "deliverablesJson": [
     {
@@ -25,11 +27,6 @@
       "url": "https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.2/LidCloseAlarm-0.1.2-win-x64.exe",
       "filename": "LidCloseAlarm-0.1.2-win-x64.exe",
       "mimeType": "application/vnd.microsoft.portable-executable"
-    },
-    {
-      "url": "https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.2/LidCloseAlarm-0.1.2-mac-arm64.dmg",
-      "filename": "LidCloseAlarm-0.1.2-mac-arm64.dmg",
-      "mimeType": "application/x-apple-diskimage"
     }
   ],
   "dataJson": {},

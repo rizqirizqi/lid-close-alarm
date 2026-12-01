@@ -176,8 +176,8 @@ function WhyUs() {
     },
     {
       icon: MonitorSmartphone,
-      title: "Linux, Windows, and macOS",
-      body: "Same product across platforms. Linux is first-class, not an afterthought.",
+      title: "Linux and Windows (macOS soon)",
+      body: "Same product across platforms. Linux is first-class, not an afterthought. macOS Official Builds are coming soon.",
     },
   ];
 

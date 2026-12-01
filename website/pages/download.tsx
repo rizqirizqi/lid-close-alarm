@@ -75,6 +75,10 @@ function formatHint(filename: string): string {
   return filename;
 }
 
+function isMacDeliverable(filename: string): boolean {
+  return platformLabel(filename) === "macOS";
+}
+
 export default function Page() {
   const [mode, setMode] = useState<PageMode>("routing");
   const [token, setToken] = useState<string | null>(null);
@@ -296,40 +300,62 @@ export default function Page() {
               {isFulfilled && deliverables.length > 0 && (
                 <div className="space-y-6">
                   <ul className="grid gap-4">
-                    {deliverables.map((file) => {
-                      const platform = platformLabel(file.filename);
-                      const format = formatHint(file.filename);
-                      return (
-                        <li key={file.id}>
-                          <a
-                            href={file.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={handleInstallerDownload}
-                            className={`flex min-h-16 items-center justify-between gap-4 rounded-xl border border-white/15 bg-white/[0.03] px-5 py-4 text-brand-text no-underline transition-colors hover:border-brand-primary/50 ${FOCUS}`}
-                            aria-label={`Download ${platform} — ${file.filename}`}
-                          >
-                            <div>
-                              <p className="font-brand-primary text-lg font-medium tracking-[-0.02em]">
-                                {platform}
-                              </p>
-                              <p className="mt-0.5 text-sm text-white/50">
-                                {format}
-                              </p>
-                            </div>
-                            <span className="inline-flex items-center gap-2 rounded-md bg-brand-primary px-4 py-2 text-sm font-semibold text-brand-bg">
-                              <Download className="size-4" aria-hidden="true" />
-                              Download
-                            </span>
-                          </a>
-                        </li>
-                      );
-                    })}
+                    {deliverables
+                      .filter((file) => !isMacDeliverable(file.filename))
+                      .map((file) => {
+                        const platform = platformLabel(file.filename);
+                        const format = formatHint(file.filename);
+                        return (
+                          <li key={file.id}>
+                            <a
+                              href={file.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={handleInstallerDownload}
+                              className={`flex min-h-16 items-center justify-between gap-4 rounded-xl border border-white/15 bg-white/[0.03] px-5 py-4 text-brand-text no-underline transition-colors hover:border-brand-primary/50 ${FOCUS}`}
+                              aria-label={`Download ${platform} — ${file.filename}`}
+                            >
+                              <div>
+                                <p className="font-brand-primary text-lg font-medium tracking-[-0.02em]">
+                                  {platform}
+                                </p>
+                                <p className="mt-0.5 text-sm text-white/50">
+                                  {format}
+                                </p>
+                              </div>
+                              <span className="inline-flex items-center gap-2 rounded-md bg-brand-primary px-4 py-2 text-sm font-semibold text-brand-bg">
+                                <Download
+                                  className="size-4"
+                                  aria-hidden="true"
+                                />
+                                Download
+                              </span>
+                            </a>
+                          </li>
+                        );
+                      })}
+                    <li>
+                      <div
+                        className="flex min-h-16 items-center justify-between gap-4 rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-5 py-4 text-brand-text"
+                        aria-label="macOS — Coming soon"
+                      >
+                        <div>
+                          <p className="font-brand-primary text-lg font-medium tracking-[-0.02em]">
+                            macOS
+                          </p>
+                          <p className="mt-0.5 text-sm text-white/50">
+                            Official Builds
+                          </p>
+                        </div>
+                        <span className="rounded-md border border-white/15 px-4 py-2 text-sm font-medium text-white/55">
+                          Coming soon
+                        </span>
+                      </div>
+                    </li>
                   </ul>
                   <p className="text-sm text-white/50">
                     After the download starts, we open first-time setup and
-                    power settings. On macOS, open the DMG and double-click
-                    “Install Lid Close Alarm” (clears Gatekeeper quarantine).
+                    power settings.
                   </p>
                 </div>
               )}

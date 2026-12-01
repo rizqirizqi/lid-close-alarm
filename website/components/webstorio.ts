@@ -163,6 +163,16 @@ export async function ensureOfficialBuildsInCart(
   return product;
 }
 
+function isMacInstallerFilename(filename: string): boolean {
+  const name = filename.toLowerCase();
+  return (
+    name.includes("mac") ||
+    name.includes("darwin") ||
+    name.endsWith(".dmg") ||
+    name.endsWith(".pkg")
+  );
+}
+
 function normalizeDeliverables(
   value: OrderDeliverable[] | null | undefined,
 ): OrderDeliverable[] {
@@ -178,7 +188,8 @@ function normalizeDeliverables(
         `download-${index + 1}`,
       mimeType: item.mimeType ?? null,
       sizeBytes: item.sizeBytes ?? null,
-    }));
+    }))
+    .filter((item) => !isMacInstallerFilename(item.filename));
 }
 
 /** Fallback when the storefront product payload omits digital download URLs. */
@@ -204,12 +215,6 @@ export function officialBuildInstallersFromVersion(
       url: `${base}/LidCloseAlarm-${version}-win-x64.exe`,
       filename: `LidCloseAlarm-${version}-win-x64.exe`,
       mimeType: "application/vnd.microsoft.portable-executable",
-    },
-    {
-      id: "mac-dmg",
-      url: `${base}/LidCloseAlarm-${version}-mac-arm64.dmg`,
-      filename: `LidCloseAlarm-${version}-mac-arm64.dmg`,
-      mimeType: "application/x-apple-diskimage",
     },
   ];
 }
