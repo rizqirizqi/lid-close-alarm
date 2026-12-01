@@ -25,6 +25,43 @@ export interface AutostartStatus {
   detail: string;
 }
 
+export type LidCloseActionKind =
+  | "do_nothing"
+  | "blank"
+  | "lock"
+  | "sleep"
+  | "hibernate"
+  | "shutdown"
+  | "logout"
+  | "unknown";
+
+export interface LidClosePowerSourceStatus {
+  source: "ac" | "battery" | "general";
+  label: string;
+  raw: string;
+  kind: LidCloseActionKind;
+  isSleepLike: boolean;
+}
+
+export interface LidClosePowerStatus {
+  platform: string;
+  supported: boolean;
+  checked: boolean;
+  needsAttention: boolean;
+  canFix: boolean;
+  summary: string;
+  sources: LidClosePowerSourceStatus[];
+  guideSteps: string[];
+  settingsCommandAvailable: boolean;
+  desktopEnvironment: string | null;
+}
+
+export interface LidClosePowerFixResult {
+  ok: boolean;
+  message: string;
+  status: LidClosePowerStatus;
+}
+
 export interface LidAlarmApi {
   startDaemon: () => Promise<DaemonStatus>;
   stopDaemon: () => Promise<{ ok: boolean }>;
@@ -45,6 +82,15 @@ export interface LidAlarmApi {
   ensureAutostart: () => Promise<{ ok: boolean; message: string }>;
   getPaths: () => Promise<{ configDir: string; configPath: string; daemonBinary: string }>;
   openConfigDir: () => Promise<string>;
+  getLidClosePowerStatus: () => Promise<LidClosePowerStatus>;
+  openLidClosePowerSettings: () => Promise<{ ok: boolean; message: string }>;
+  fixLidCloseToDoNothing: () => Promise<LidClosePowerFixResult>;
+  getOnboardingStatus: () => Promise<{
+    completed: boolean;
+    passwordIsSet: boolean;
+    protectionEnabled: boolean;
+  }>;
+  completeOnboarding: () => Promise<{ completed: boolean }>;
 }
 
 declare global {

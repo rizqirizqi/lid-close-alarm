@@ -1,7 +1,29 @@
 import { useCallback, useEffect, useState } from "react";
+import { Onboarding } from "./components/Onboarding";
 import { ProtectionHero } from "./components/ProtectionHero";
 import { getLidAlarmApi, isElectronApp } from "./lib/lidAlarm";
-import type { AutostartStatus, DaemonStatus, PublicConfig } from "./types";
+import type { AutostartStatus, DaemonStatus, LidClosePowerStatus, PublicConfig } from "./types";
+
+function lidCloseActionLabel(kind: LidClosePowerStatus["sources"][number]["kind"]): string {
+  switch (kind) {
+    case "do_nothing":
+      return "Do nothing";
+    case "blank":
+      return "Blank screen";
+    case "lock":
+      return "Lock";
+    case "sleep":
+      return "Sleep / Suspend";
+    case "hibernate":
+      return "Hibernate";
+    case "shutdown":
+      return "Shut down";
+    case "logout":
+      return "Log out";
+    default:
+      return "Unknown";
+  }
+}
 
 type Tab = "dashboard" | "security" | "behavior" | "service";
 
@@ -50,10 +72,18 @@ export default function App() {
   const [isResetBusy, setIsResetBusy] = useState(false);
   const [autostart, setAutostart] = useState<AutostartStatus | null>(null);
   const [isServiceBusy, setIsServiceBusy] = useState(false);
+  const [lidClosePower, setLidClosePower] = useState<LidClosePowerStatus | null>(null);
+  const [isLidGuideBusy, setIsLidGuideBusy] = useState(false);
+  const [isLidGuideExpanded, setIsLidGuideExpanded] = useState(false);
+  const [onboardingCompleted, setOnboardingCompleted] = useState<boolean | null>(null);
+  const [onboardingInitialStep, setOnboardingInitialStep] = useState<"password" | "lid" | "protect">(
+    "password",
+  );
 
   const [electronReady, setElectronReady] = useState(isElectronApp());
 
   const isArmed = Boolean(config?.enabled) && isArmedState(status?.state);
+  const showOnboarding = electronReady && onboardingCompleted === false;
 
   const refresh = useCallback(async () => {
     if (!isElectronApp()) {
@@ -66,14 +96,16 @@ export default function App() {
     const api = getLidAlarmApi();
 
     try {
-      const [nextStatus, nextConfig, nextAutostart] = await Promise.all([
+      const [nextStatus, nextConfig, nextAutostart, nextLidClosePower] = await Promise.all([
         api.getStatus(),
         api.getConfig(),
         api.getAutostartStatus(),
+        api.getLidClosePowerStatus(),
       ]);
       setStatus(nextStatus);
       setConfig(normalizePublicConfig(nextConfig));
       setAutostart(nextAutostart);
+      setLidClosePower(nextLidClosePower);
       setError(null);
     } catch (err) {
       setStatus(null);
@@ -83,6 +115,11 @@ export default function App() {
       } catch {
         setAutostart(null);
       }
+      try {
+        setLidClosePower(await api.getLidClosePowerStatus());
+      } catch {
+        setLidClosePower(null);
+      }
     }
   }, []);
 
@@ -91,6 +128,42 @@ export default function App() {
     const id = setInterval(refresh, 2000);
     return () => clearInterval(id);
   }, [refresh]);
+
+  useEffect(() => {
+    if (!isElectronApp()) {
+      setOnboardingCompleted(true);
+      return;
+    }
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const status = await getLidAlarmApi().getOnboardingStatus();
+        if (cancelled) {
+          return;
+        }
+
+        setOnboardingCompleted(status.completed);
+        if (status.passwordIsSet) {
+          setOnboardingInitialStep("lid");
+        } else {
+          setOnboardingInitialStep("password");
+        }
+      } catch {
+        if (!cancelled) {
+          setOnboardingCompleted(true);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    setIsLidGuideExpanded(Boolean(lidClosePower?.needsAttention));
+  }, [lidClosePower?.needsAttention]);
 
   async function handleProtectionToggle() {
     if (!config?.password_is_set) {
@@ -208,6 +281,26 @@ export default function App() {
     { id: "service", label: "Service" },
   ];
 
+  if (electronReady && onboardingCompleted === null) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">
+        Loading setup…
+      </div>
+    );
+  }
+
+  if (showOnboarding) {
+    return (
+      <Onboarding
+        initialStep={onboardingInitialStep}
+        lidClosePower={lidClosePower}
+        onLidClosePowerChange={setLidClosePower}
+        onRefresh={refresh}
+        onCompleted={() => setOnboardingCompleted(true)}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-950 text-white">
       <header className="border-b border-slate-800 px-6 py-5">
@@ -324,6 +417,122 @@ export default function App() {
                 <p className="rounded-lg border border-amber-500/30 bg-amber-950/30 px-4 py-3 text-sm text-amber-100">
                   Set a password in Security before turning on protection. The alarm loops until the password is entered.
                 </p>
+              )}
+
+              {lidClosePower?.supported && lidClosePower.needsAttention && (
+                <div className="rounded-xl border border-amber-500/40 bg-amber-950/30 p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-amber-100">Lid close still set to sleep</h3>
+                      <p className="mt-2 text-sm text-amber-100/85">{lidClosePower.summary}</p>
+                    </div>
+                    <button
+                      onClick={() => setIsLidGuideExpanded((open) => !open)}
+                      className="rounded-lg border border-amber-400/40 px-3 py-1.5 text-sm text-amber-100 hover:bg-amber-500/10"
+                      aria-expanded={isLidGuideExpanded}
+                      aria-controls="lid-close-power-guide"
+                    >
+                      {isLidGuideExpanded ? "Hide guide" : "Show guide"}
+                    </button>
+                  </div>
+
+                  {lidClosePower.sources.length > 0 && (
+                    <ul className="mt-3 space-y-1 text-sm text-amber-50/90">
+                      {lidClosePower.sources.map((source) => (
+                        <li key={`${source.source}-${source.label}`}>
+                          {source.label}:{" "}
+                          <span className="font-medium text-amber-50">{lidCloseActionLabel(source.kind)}</span>
+                          {source.raw ? (
+                            <span className="text-amber-100/60"> ({source.raw})</span>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    {lidClosePower.canFix && (
+                      <button
+                        onClick={async () => {
+                          setIsLidGuideBusy(true);
+                          setError(null);
+                          try {
+                            const result = await getLidAlarmApi().fixLidCloseToDoNothing();
+                            setLidClosePower(result.status);
+                            if (result.ok) {
+                              setMessage(result.message);
+                            } else {
+                              setError(result.message);
+                            }
+                          } catch (err) {
+                            setError(getErrorMessage(err, "Failed to update lid-close setting"));
+                          } finally {
+                            setIsLidGuideBusy(false);
+                          }
+                        }}
+                        disabled={isLidGuideBusy}
+                        className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-60"
+                        aria-label="Set lid close action to do nothing"
+                      >
+                        {isLidGuideBusy ? "Updating..." : "Set to Do nothing"}
+                      </button>
+                    )}
+                    {lidClosePower.settingsCommandAvailable && (
+                      <button
+                        onClick={async () => {
+                          setIsLidGuideBusy(true);
+                          setError(null);
+                          try {
+                            const result = await getLidAlarmApi().openLidClosePowerSettings();
+                            if (!result.ok) {
+                              setError(result.message);
+                            } else {
+                              setMessage(result.message);
+                            }
+                          } catch (err) {
+                            setError(getErrorMessage(err, "Failed to open power settings"));
+                          } finally {
+                            setIsLidGuideBusy(false);
+                          }
+                        }}
+                        disabled={isLidGuideBusy}
+                        className="rounded-lg bg-slate-800 px-4 py-2 text-sm hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        aria-label="Open OS power settings for lid close"
+                      >
+                        Open Power Settings
+                      </button>
+                    )}
+                    <button
+                      onClick={async () => {
+                        setIsLidGuideBusy(true);
+                        setError(null);
+                        try {
+                          await refresh();
+                          setMessage("Lid-close power setting refreshed");
+                        } catch (err) {
+                          setError(getErrorMessage(err, "Failed to refresh lid-close setting"));
+                        } finally {
+                          setIsLidGuideBusy(false);
+                        }
+                      }}
+                      disabled={isLidGuideBusy}
+                      className="rounded-lg bg-slate-800 px-4 py-2 text-sm hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+                      aria-label="Recheck lid close power setting"
+                    >
+                      Recheck
+                    </button>
+                  </div>
+
+                  {isLidGuideExpanded && (
+                    <div id="lid-close-power-guide" className="mt-4 space-y-3 border-t border-amber-500/20 pt-4">
+                      <ol className="list-decimal space-y-2 pl-5 text-sm text-amber-50/90">
+                        {lidClosePower.guideSteps.map((step) => (
+                          <li key={step}>{step}</li>
+                        ))}
+                      </ol>
+                    </div>
+                  )}
+                </div>
               )}
             </section>
           )}

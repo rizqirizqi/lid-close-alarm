@@ -4,6 +4,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  fixLidCloseToDoNothing,
+  getLidClosePowerStatus,
+  openLidClosePowerSettings,
+} from "./lidClosePower.js";
+import { readUiState, writeUiState } from "./uiState.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -1086,6 +1092,40 @@ app.whenReady().then(async () => {
   ipcMain.handle("daemon:ensure-autostart", async () => ensureAutostartInstalled());
   ipcMain.handle("app:paths", () => ({ configDir: configDir(), configPath: configPath(), daemonBinary: daemonBinaryPath() }));
   ipcMain.handle("app:open-config-dir", () => shell.openPath(configDir()));
+  ipcMain.handle("app:lid-close-power", async () => getLidClosePowerStatus());
+  ipcMain.handle("app:open-lid-close-power-settings", async () => openLidClosePowerSettings());
+  ipcMain.handle("app:fix-lid-close-power", async () => fixLidCloseToDoNothing());
+  ipcMain.handle("app:onboarding-status", async () => {
+    const ui = readUiState(electronUserDataDir());
+    if (ui.onboardingCompleted) {
+      return { completed: true, passwordIsSet: true, protectionEnabled: true };
+    }
+
+    let passwordIsSet = false;
+    let protectionEnabled = false;
+
+    try {
+      if (await isDaemonReachable()) {
+        const config = await daemonFetch<Partial<PublicConfig>>("/config");
+        passwordIsSet = Boolean(config.password_is_set);
+        protectionEnabled = Boolean(config.enabled);
+      }
+    } catch {
+      // Fresh installs without a reachable daemon still show onboarding.
+    }
+
+    // Existing installs that already completed setup manually should not be forced through it.
+    if (passwordIsSet && protectionEnabled) {
+      writeUiState(electronUserDataDir(), { onboardingCompleted: true });
+      return { completed: true, passwordIsSet, protectionEnabled };
+    }
+
+    return { completed: false, passwordIsSet, protectionEnabled };
+  });
+  ipcMain.handle("app:onboarding-complete", async () => {
+    writeUiState(electronUserDataDir(), { onboardingCompleted: true });
+    return { completed: true };
+  });
 
   void ensureDaemonRunning().then((running) => {
     if (running) {

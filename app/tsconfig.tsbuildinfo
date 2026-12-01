@@ -1,1 +1,1 @@
-{"root":["./src/App.tsx","./src/main.tsx","./src/types.ts","./src/components/ProtectionHero.tsx","./src/lib/lidAlarm.ts"],"version":"5.9.3"}
+{"root":["./src/App.tsx","./src/main.tsx","./src/types.ts","./src/components/Onboarding.tsx","./src/components/ProtectionHero.tsx","./src/lib/lidAlarm.ts"],"version":"5.9.3"}

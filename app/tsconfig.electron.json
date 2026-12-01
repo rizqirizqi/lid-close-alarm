@@ -10,5 +10,5 @@
     "esModuleInterop": true,
     "types": ["node"]
   },
-  "include": ["electron/main.ts"]
+  "include": ["electron/main.ts", "electron/lidClosePower.ts", "electron/uiState.ts"]
 }
