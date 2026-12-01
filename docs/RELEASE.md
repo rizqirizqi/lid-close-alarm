@@ -2,7 +2,7 @@
 
 ## Version
 
-Keep these in sync at `0.1.6` (or the next semver):
+Keep these in sync at `0.1.7` (or the next semver):
 
 - root `package.json`
 - `app/package.json`
@@ -32,7 +32,7 @@ GitHub tags, `docs/releases/vX.Y.Z.md`, and Release workflow are **app-only**. W
 3. Tag and push:
 
 ```bash
-git tag -a v0.1.6 -m "Lid Close Alarm v0.1.6"
+git tag -a v0.1.7 -m "Lid Close Alarm v0.1.7"
 git push origin main --tags
 ```
 
@@ -42,10 +42,10 @@ git push origin main --tags
 Example URLs:
 
 ```text
-https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.6/LidCloseAlarm-0.1.6-linux-x86_64.AppImage
-https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.6/LidCloseAlarm-0.1.6-linux-amd64.deb
-https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.6/LidCloseAlarm-0.1.6-win-x64.exe
-https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.6/LidCloseAlarm-0.1.6-mac-arm64.dmg
+https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.7/LidCloseAlarm-0.1.7-linux-x86_64.AppImage
+https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.7/LidCloseAlarm-0.1.7-linux-amd64.deb
+https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.7/LidCloseAlarm-0.1.7-win-x64.exe
+https://github.com/rizqirizqi/lid-close-alarm/releases/download/v0.1.7/LidCloseAlarm-0.1.7-mac-arm64.dmg
 ```
 
 Exact filenames follow electron-builder `artifactName` (`LidCloseAlarm-${version}-${os}-${arch}.${ext}`). Check the release page after the workflow finishes.
@@ -70,10 +70,10 @@ Manual fallback: Store → Orders → **Load from products** → mark **fulfille
 ```bash
 npm ci
 npm run package
-./scripts/prepare-official-builds.sh 0.1.6
+./scripts/prepare-official-builds.sh 0.1.7
 ```
 
-Artifacts land in `release-artifacts/0.1.6/` (gitignored) with SHA-256 checksums.
+Artifacts land in `release-artifacts/0.1.7/` (gitignored) with SHA-256 checksums.
 
 ### Workflow dispatch
 
