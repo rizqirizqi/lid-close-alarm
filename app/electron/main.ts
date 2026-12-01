@@ -575,15 +575,14 @@ function ensureUnlockWindowCoverage() {
 
   const win = unlockWindow;
   const bounds = unlockTargetBounds(win);
+  // Only move if needed — avoid setAlwaysOnTop/focus churn that blurs the password field.
   if (!boundsMatch(win.getBounds(), bounds)) {
     win.setBounds(bounds);
   }
-  win.setAlwaysOnTop(true, "screen-saver", 1);
 }
 
 function showUnlockWindow() {
   if (unlockOverlayShown && unlockWindow && !unlockWindow.isDestroyed()) {
-    ensureUnlockWindowCoverage();
     return;
   }
 

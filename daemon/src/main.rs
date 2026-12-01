@@ -10,6 +10,9 @@ mod state;
 mod system_volume;
 mod unlock_ui;
 
+#[cfg(target_os = "windows")]
+mod windows_cmd;
+
 use anyhow::{Context, Result};
 use clap::Parser;
 use config::AppConfig;

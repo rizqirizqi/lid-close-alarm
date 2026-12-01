@@ -108,11 +108,9 @@ fn spawn_looping_playback(sound_path: &Path, volume: f32) -> Result<Child> {
 while ($true) {{ $player.PlaySync() }}"#,
             path.replace('\'', "''")
         );
-        return Command::new("powershell")
-            .args(["-NoProfile", "-Command", &script])
-            .stdin(Stdio::null())
+        return crate::windows_cmd::hidden_powershell()
+            .args(["-Command", &script])
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
             .spawn()
             .context("failed to spawn PowerShell alarm loop");
     }
@@ -169,11 +167,9 @@ fn spawn_once_playback(sound_path: &Path, volume: f32) -> Result<Child> {
             r#"$player = New-Object System.Media.SoundPlayer '{}'; $player.PlaySync()"#,
             path.replace('\'', "''")
         );
-        return Command::new("powershell")
-            .args(["-NoProfile", "-Command", &script])
-            .stdin(Stdio::null())
+        return crate::windows_cmd::hidden_powershell()
+            .args(["-Command", &script])
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
             .spawn()
             .context("failed to spawn PowerShell test alarm");
     }

@@ -3,6 +3,10 @@ use std::process::Command;
 use std::time::{Duration, Instant};
 use tracing::warn;
 
+/// Keep mute/volume locked, but avoid hammering the desktop with child processes.
+#[cfg(target_os = "windows")]
+const ENFORCE_INTERVAL: Duration = Duration::from_millis(1_000);
+#[cfg(not(target_os = "windows"))]
 const ENFORCE_INTERVAL: Duration = Duration::from_millis(250);
 
 pub struct SystemVolumeGuard {
@@ -474,15 +478,17 @@ public static class AudioVolume {
 "#;
 
 #[cfg(target_os = "windows")]
-fn windows_read_volume() -> Option<u8> {
-    let script = format!(
-        "{WINDOWS_VOLUME_SCRIPT}\n[AudioVolume]::GetPercent()"
-    );
-    let output = Command::new("powershell")
-        .args(["-NoProfile", "-Command", &script])
+fn windows_run_volume_script(body: &str) -> Option<std::process::Output> {
+    let script = format!("{WINDOWS_VOLUME_SCRIPT}\n{body}");
+    crate::windows_cmd::hidden_powershell()
+        .args(["-Command", &script])
         .output()
-        .ok()?;
+        .ok()
+}
 
+#[cfg(target_os = "windows")]
+fn windows_read_volume() -> Option<u8> {
+    let output = windows_run_volume_script("[AudioVolume]::GetPercent()")?;
     if !output.status.success() {
         return None;
     }
@@ -495,23 +501,13 @@ fn windows_read_volume() -> Option<u8> {
 
 #[cfg(target_os = "windows")]
 fn windows_set_volume(percent: u8) -> bool {
-    let script = format!(
-        "{WINDOWS_VOLUME_SCRIPT}\n[AudioVolume]::SetPercent({percent})"
-    );
-    Command::new("powershell")
-        .args(["-NoProfile", "-Command", &script])
-        .status()
-        .is_ok_and(|status| status.success())
+    windows_run_volume_script(&format!("[AudioVolume]::SetPercent({percent})"))
+        .is_some_and(|output| output.status.success())
 }
 
 #[cfg(target_os = "windows")]
 fn windows_read_muted() -> Option<bool> {
-    let script = format!("{WINDOWS_VOLUME_SCRIPT}\n[AudioVolume]::GetMuted()");
-    let output = Command::new("powershell")
-        .args(["-NoProfile", "-Command", &script])
-        .output()
-        .ok()?;
-
+    let output = windows_run_volume_script("[AudioVolume]::GetMuted()")?;
     if !output.status.success() {
         return None;
     }
@@ -526,11 +522,6 @@ fn windows_read_muted() -> Option<bool> {
 #[cfg(target_os = "windows")]
 fn windows_set_muted(muted: bool) -> bool {
     let muted_literal = if muted { "$true" } else { "$false" };
-    let script = format!(
-        "{WINDOWS_VOLUME_SCRIPT}\n[AudioVolume]::SetMuted({muted_literal})"
-    );
-    Command::new("powershell")
-        .args(["-NoProfile", "-Command", &script])
-        .status()
-        .is_ok_and(|status| status.success())
+    windows_run_volume_script(&format!("[AudioVolume]::SetMuted({muted_literal})"))
+        .is_some_and(|output| output.status.success())
 }
