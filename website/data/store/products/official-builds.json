@@ -8,9 +8,7 @@
   "compareAtPrice": null,
   "sku": "LCA-OFFICIAL-BUILDS",
   "stockQuantity": null,
-  "imagesJson": [
-    "/assets/dashboard-protected.jpg"
-  ],
+  "imagesJson": ["/assets/dashboard-protected.jpg"],
   "autoFulfillOnPaid": true,
   "deliverablesJson": [
     {
