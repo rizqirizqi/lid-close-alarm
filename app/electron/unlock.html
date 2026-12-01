@@ -83,6 +83,16 @@
       const password = document.getElementById("password");
       const error = document.getElementById("error");
 
+      function focusPassword() {
+        password.focus();
+      }
+
+      focusPassword();
+      window.addEventListener("focus", focusPassword);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) focusPassword();
+      });
+
       form.addEventListener("submit", async (event) => {
         event.preventDefault();
         error.textContent = "";
@@ -91,7 +101,7 @@
         } catch (err) {
           error.textContent = err?.message || "Incorrect password";
           password.value = "";
-          password.focus();
+          focusPassword();
         }
       });
     </script>

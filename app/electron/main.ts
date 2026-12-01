@@ -43,6 +43,7 @@ let unlockWindow: BrowserWindow | null = null;
 let suppressUnlockOverlay = false;
 let unlockOverlayShown = false;
 let lastAlarmingState: boolean | null = null;
+let unlockSyncInFlight = false;
 let tray: Tray | null = null;
 let daemonProcess: ChildProcess | null = null;
 let alarmPollTimer: ReturnType<typeof setInterval> | null = null;
@@ -514,30 +515,81 @@ function createTray() {
   tray.on("click", () => mainWindow?.show());
 }
 
-function applyUnlockFullscreen(win: BrowserWindow) {
-  const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-  const { x, y, width, height } = display.bounds;
+function unlockTargetBounds(win?: BrowserWindow | null) {
+  const display = win && !win.isDestroyed()
+    ? screen.getDisplayMatching(win.getBounds())
+    : screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  return display.bounds;
+}
 
-  win.setBounds({ x, y, width, height });
+function boundsMatch(
+  left: { x: number; y: number; width: number; height: number },
+  right: { x: number; y: number; width: number; height: number },
+) {
+  return left.x === right.x
+    && left.y === right.y
+    && left.width === right.width
+    && left.height === right.height;
+}
+
+function applyUnlockFullscreen(win: BrowserWindow) {
+  const bounds = unlockTargetBounds(win);
+
   win.setMenuBarVisibility(false);
   win.setAlwaysOnTop(true, "screen-saver", 1);
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
 
   if (process.platform === "linux") {
+    if (!boundsMatch(win.getBounds(), bounds)) {
+      win.setBounds(bounds);
+    }
     win.setKiosk(true);
     return;
   }
 
-  win.setFullScreen(true);
+  // Windows: avoid OS fullscreen. Native fullscreen + default thickFrame causes
+  // DWM/taskbar flicker and focus fights that make the password field hard to use.
+  // Cover the monitor with a borderless always-on-top window instead.
+  if (process.platform === "win32") {
+    if (win.isFullScreen()) {
+      win.setFullScreen(false);
+    }
+    if (!boundsMatch(win.getBounds(), bounds)) {
+      win.setBounds(bounds);
+    }
+    return;
+  }
+
+  if (!boundsMatch(win.getBounds(), bounds)) {
+    win.setBounds(bounds);
+  }
+  if (!win.isFullScreen()) {
+    win.setFullScreen(true);
+  }
+}
+
+function ensureUnlockWindowCoverage() {
+  if (!unlockOverlayShown || !unlockWindow || unlockWindow.isDestroyed()) {
+    return;
+  }
+
+  const win = unlockWindow;
+  const bounds = unlockTargetBounds(win);
+  if (!boundsMatch(win.getBounds(), bounds)) {
+    win.setBounds(bounds);
+  }
+  win.setAlwaysOnTop(true, "screen-saver", 1);
 }
 
 function showUnlockWindow() {
   if (unlockOverlayShown && unlockWindow && !unlockWindow.isDestroyed()) {
+    ensureUnlockWindowCoverage();
     return;
   }
 
   if (unlockWindow && !unlockWindow.isDestroyed()) {
     unlockOverlayShown = true;
+    applyUnlockFullscreen(unlockWindow);
     if (!unlockWindow.isVisible()) {
       unlockWindow.show();
     }
@@ -546,9 +598,16 @@ function showUnlockWindow() {
   }
 
   unlockOverlayShown = true;
+  const initialBounds = unlockTargetBounds(null);
   unlockWindow = new BrowserWindow({
     show: false,
+    x: initialBounds.x,
+    y: initialBounds.y,
+    width: initialBounds.width,
+    height: initialBounds.height,
     frame: false,
+    // Removes Windows DWM resize/fullscreen animations that flash the overlay.
+    thickFrame: false,
     alwaysOnTop: true,
     skipTaskbar: true,
     resizable: false,
@@ -556,7 +615,8 @@ function showUnlockWindow() {
     minimizable: false,
     maximizable: false,
     closable: false,
-    fullscreenable: true,
+    // Windows uses fake fullscreen via bounds; keep OS fullscreen elsewhere.
+    fullscreenable: process.platform !== "win32",
     backgroundColor: "#0c0c12",
     webPreferences: {
       preload: path.join(__dirname, "unlock-preload.cjs"),
@@ -598,7 +658,9 @@ function hideUnlockWindow() {
     if (process.platform === "linux") {
       win.setKiosk(false);
     }
-    win.setFullScreen(false);
+    if (process.platform !== "win32" && win.isFullScreen()) {
+      win.setFullScreen(false);
+    }
     win.setAlwaysOnTop(false);
     win.setClosable(true);
     win.hide();
@@ -609,6 +671,11 @@ function hideUnlockWindow() {
 }
 
 async function syncUnlockWindowWithDaemon() {
+  if (unlockSyncInFlight) {
+    return;
+  }
+
+  unlockSyncInFlight = true;
   try {
     // Claim before status so the daemon never opens its own password dialog
     // while Electron is about to show the unlock overlay.
@@ -632,8 +699,15 @@ async function syncUnlockWindowWithDaemon() {
     suppressUnlockOverlay = false;
     hideUnlockWindow();
   } catch {
+    // Keep a visible unlock overlay up across transient daemon blips so typing
+    // is not interrupted by hide/show flicker.
+    if (unlockOverlayShown && unlockWindow && !unlockWindow.isDestroyed()) {
+      return;
+    }
     lastAlarmingState = null;
     hideUnlockWindow();
+  } finally {
+    unlockSyncInFlight = false;
   }
 }
 
@@ -974,6 +1048,10 @@ app.whenReady().then(async () => {
   createApplicationMenu();
   createWindow();
   createTray();
+
+  screen.on("display-metrics-changed", ensureUnlockWindowCoverage);
+  screen.on("display-added", ensureUnlockWindowCoverage);
+  screen.on("display-removed", ensureUnlockWindowCoverage);
 
   ipcMain.handle("daemon:start", async () => {
     await startDaemon();
