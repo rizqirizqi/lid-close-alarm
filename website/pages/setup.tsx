@@ -54,8 +54,8 @@ export default function Page() {
           </h1>
           <p className="mt-5 max-w-2xl text-lg leading-7 text-white/65">
             Get protection armed in a few minutes. Then check power settings so
-            the alarm can keep sounding if the lid closes. On Windows, also check
-            Smart App Control if the app is blocked.
+            the alarm can keep sounding if the lid closes. On Windows, also
+            check Smart App Control if the app is blocked.
           </p>
         </div>
       </section>
@@ -92,9 +92,19 @@ export default function Page() {
                 01
               </span>
               <span>
-                Open <strong className="font-medium text-brand-text">Windows Security</strong>{" "}
-                → <strong className="font-medium text-brand-text">App &amp; browser control</strong>{" "}
-                → <strong className="font-medium text-brand-text">Smart App Control settings</strong>.
+                Open{" "}
+                <strong className="font-medium text-brand-text">
+                  Windows Security
+                </strong>{" "}
+                →{" "}
+                <strong className="font-medium text-brand-text">
+                  App &amp; browser control
+                </strong>{" "}
+                →{" "}
+                <strong className="font-medium text-brand-text">
+                  Smart App Control settings
+                </strong>
+                .
               </span>
             </li>
             <li className="flex gap-4">
@@ -121,7 +131,8 @@ export default function Page() {
           </ol>
           <p className="mt-6 text-sm leading-6 text-white/50">
             Turning Smart App Control Off is usually permanent unless you reset
-            Windows. There is no “Allow this app” option for unsigned installers.
+            Windows. There is no “Allow this app” option for unsigned
+            installers.
           </p>
         </div>
       </section>
