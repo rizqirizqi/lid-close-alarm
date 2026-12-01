@@ -13,10 +13,12 @@ Keep these in sync at `0.1.2` (or the next semver):
 
 | Channel | Contents |
 | --- | --- |
-| GitHub tag + Release | Release notes + **Official Build installers** as public assets |
+| GitHub tag + Release | **App/daemon/installer** release notes + Official Build assets |
 | GitHub Actions artifacts | Same installers (90-day retention) for debugging |
 | Webstorio product digital downloads | Stable links to those GitHub Release assets |
 | Site `/download?ws_order_token=…` | Buyer-facing links from `trackOrder` after fulfillment |
+
+GitHub tags, `docs/releases/vX.Y.Z.md`, and Release workflow are **app-only**. Website-only changes: push `main` and publish Webstorio — no tag, no GitHub release notes.
 
 ### GitHub asset limits
 
