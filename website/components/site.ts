@@ -17,10 +17,8 @@ export const ORDER_TOKEN_STORAGE_KEY = "lca_order_token";
 export const NAV_ITEMS = [
   { href: "/#how", label: "How it works" },
   { href: "/#why", label: "Why us" },
-  { href: SETUP_URL, label: "Setup" },
   { href: PRICING_HASH, label: "Pricing" },
-  { href: GITHUB_URL, label: "GitHub" },
-  { href: GITHUB_ISSUES_URL, label: "Report a bug" },
+  { href: SETUP_URL, label: "Setup" },
 ] as const;
 
 export const OFFICIAL_PLAN = {

@@ -1,5 +1,6 @@
 import {
   CHECKOUT_URL,
+  GITHUB_ISSUES_URL,
   GITHUB_URL,
   PRICING_HASH,
   SETUP_URL,
@@ -43,6 +44,12 @@ export default function Footer() {
             className="text-white/65 no-underline hover:text-brand-text"
           >
             GitHub
+          </a>
+          <a
+            href={GITHUB_ISSUES_URL}
+            className="text-white/65 no-underline hover:text-brand-text"
+          >
+            Report a bug
           </a>
           <a
             href={`${GITHUB_URL}/blob/main/LICENSE`}
