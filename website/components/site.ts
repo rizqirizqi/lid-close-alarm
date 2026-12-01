@@ -35,7 +35,6 @@ export const OFFICIAL_PLAN = {
     "Lifetime — pay once, no subscription",
     "Includes updates",
     "Private download link by email",
-    "Windows builds are unsigned (Smart App Control may need Off)",
     "Helps keep this project going",
     "Priority help with install issues",
   ],
