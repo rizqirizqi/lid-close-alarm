@@ -3,6 +3,7 @@ export const TAGLINE =
   "Step away from your laptop. Alarm screams if the lid closes.";
 export const SITE_URL = "https://lidclosealarm.com";
 export const GITHUB_URL = "https://github.com/rizqirizqi/lid-close-alarm";
+export const GITHUB_ISSUES_URL = `${GITHUB_URL}/issues`;
 export const DOWNLOAD_URL = "/download";
 export const SETUP_URL = "/setup";
 export const CHECKOUT_URL = "/store/checkout";
@@ -19,6 +20,7 @@ export const NAV_ITEMS = [
   { href: SETUP_URL, label: "Setup" },
   { href: PRICING_HASH, label: "Pricing" },
   { href: GITHUB_URL, label: "GitHub" },
+  { href: GITHUB_ISSUES_URL, label: "Report a bug" },
 ] as const;
 
 export const OFFICIAL_PLAN = {
