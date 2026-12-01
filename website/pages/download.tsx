@@ -4,7 +4,6 @@ import { BrandFonts, FOCUS } from "../components/brand-fonts";
 import {
   APP_VERSION,
   CHECKOUT_URL,
-  GITHUB_URL,
   OFFICIAL_BUILDS_SLUG,
   SETUP_URL,
 } from "../components/site";
@@ -354,24 +353,13 @@ export default function Page() {
                     </li>
                   </ul>
                   <p className="text-sm text-white/50">
-                    After the download starts, we open first-time setup and
-                    power settings. On Windows, if Smart App Control blocks the
-                    app, follow the Windows steps on that page — builds are
+                    We&apos;ll continue to the setup guide for first-time setup
+                    and power settings. On Windows, if Smart App Control blocks
+                    the app, follow the Windows steps on that page — builds are
                     unsigned on purpose.
                   </p>
                 </div>
               )}
-
-              <p className="text-sm text-white/45">
-                Prefer free and open source?{" "}
-                <a
-                  href={GITHUB_URL}
-                  className="text-brand-secondary no-underline hover:underline"
-                >
-                  Build from source on GitHub
-                </a>
-                .
-              </p>
             </div>
           )}
 
