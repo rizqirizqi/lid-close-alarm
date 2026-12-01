@@ -82,6 +82,7 @@ export interface LidAlarmApi {
   ensureAutostart: () => Promise<{ ok: boolean; message: string }>;
   getPaths: () => Promise<{ configDir: string; configPath: string; daemonBinary: string }>;
   openConfigDir: () => Promise<string>;
+  openExternal: (url: string) => Promise<{ ok: boolean }>;
   getLidClosePowerStatus: () => Promise<LidClosePowerStatus>;
   openLidClosePowerSettings: () => Promise<{ ok: boolean; message: string }>;
   fixLidCloseToDoNothing: () => Promise<LidClosePowerFixResult>;

@@ -15,6 +15,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const DEFAULT_PORT = 45123;
 const DAEMON_READY_TIMEOUT_MS = 15_000;
+const GITHUB_ISSUES_URL = "https://github.com/rizqirizqi/lid-close-alarm/issues";
 
 function daemonConfigDir(): string {
   if (process.platform === "win32") {
@@ -455,6 +456,12 @@ function createApplicationMenu(): void {
     {
       label: "Help",
       submenu: [
+        {
+          label: "Report a Bug",
+          click: () => {
+            void shell.openExternal(GITHUB_ISSUES_URL);
+          },
+        },
         {
           label: "About Lid Close Alarm",
           click: () => showAboutDialog(),
@@ -1170,6 +1177,13 @@ app.whenReady().then(async () => {
   ipcMain.handle("daemon:ensure-autostart", async () => ensureAutostartInstalled());
   ipcMain.handle("app:paths", () => ({ configDir: configDir(), configPath: configPath(), daemonBinary: daemonBinaryPath() }));
   ipcMain.handle("app:open-config-dir", () => shell.openPath(configDir()));
+  ipcMain.handle("app:open-external", async (_event, url: unknown) => {
+    if (url !== GITHUB_ISSUES_URL) {
+      throw new Error("URL is not allowed");
+    }
+    await shell.openExternal(GITHUB_ISSUES_URL);
+    return { ok: true };
+  });
   ipcMain.handle("app:lid-close-power", async () => getLidClosePowerStatus());
   ipcMain.handle("app:open-lid-close-power-settings", async () => openLidClosePowerSettings());
   ipcMain.handle("app:fix-lid-close-power", async () => fixLidCloseToDoNothing());

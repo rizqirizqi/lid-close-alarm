@@ -27,6 +27,8 @@ function lidCloseActionLabel(kind: LidClosePowerStatus["sources"][number]["kind"
 
 type Tab = "dashboard" | "security" | "behavior" | "service";
 
+const GITHUB_ISSUES_URL = "https://github.com/rizqirizqi/lid-close-alarm/issues";
+
 function isArmedState(state: DaemonStatus["state"] | undefined): boolean {
   return state === "armed" || state === "cooldown" || state === "alarming";
 }
@@ -274,6 +276,18 @@ export default function App() {
     }
   }
 
+  async function handleReportBug() {
+    try {
+      if (isElectronApp()) {
+        await getLidAlarmApi().openExternal(GITHUB_ISSUES_URL);
+        return;
+      }
+      window.open(GITHUB_ISSUES_URL, "_blank", "noopener,noreferrer");
+    } catch (err) {
+      setError(getErrorMessage(err, "Failed to open GitHub issues"));
+    }
+  }
+
   const tabs: { id: Tab; label: string }[] = [
     { id: "dashboard", label: "Dashboard" },
     { id: "security", label: "Security" },
@@ -338,6 +352,16 @@ export default function App() {
               {item.label}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => {
+              void handleReportBug();
+            }}
+            className="mb-2 block w-full rounded-lg px-3 py-2 text-left text-sm text-slate-300 hover:bg-slate-900 hover:text-white"
+            aria-label="Report a bug on GitHub"
+          >
+            Report a bug
+          </button>
         </nav>
 
         <main className="p-6">

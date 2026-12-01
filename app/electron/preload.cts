@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld("lidAlarm", {
   ensureAutostart: () => ipcRenderer.invoke("daemon:ensure-autostart"),
   getPaths: () => ipcRenderer.invoke("app:paths"),
   openConfigDir: () => ipcRenderer.invoke("app:open-config-dir"),
+  openExternal: (url: string) => ipcRenderer.invoke("app:open-external", url),
   getLidClosePowerStatus: () => ipcRenderer.invoke("app:lid-close-power"),
   openLidClosePowerSettings: () => ipcRenderer.invoke("app:open-lid-close-power-settings"),
   fixLidCloseToDoNothing: () => ipcRenderer.invoke("app:fix-lid-close-power"),
