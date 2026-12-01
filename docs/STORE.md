@@ -37,7 +37,7 @@ Restart `npx webstorio dev` after changing fixtures. Dummy mode only ships `prod
 5. ~~Store → Payments: platform Polar (default for USD).~~
 6. ~~Keep **Email customers a receipt with their order link** enabled (`customerOrderEmail`).~~
 7. Product **Official Builds** — prod (`4da09be0-…`, slug **`official-builds`**, **14.99**, published).
-   - **Digital downloads**: v0.1.3 GitHub Release URLs (Linux + Windows; macOS coming soon)
+   - **Digital downloads**: v0.1.4 GitHub Release URLs (Linux + Windows; macOS coming soon)
    - **Auto-fulfill when paid**: on
    - Per release: update those URLs (MCP / dashboard / fixture) to match the new tag
    - Push `store.defaultReturnPath` via `npx webstorio push` if remote `configJson` is still empty.
