@@ -91,7 +91,7 @@ export default defineConfig({
       seo: {
         title: "First-time setup & power settings — Lid Close Alarm",
         description:
-          "Arm protection in four steps, fix Windows Smart App Control blocks, and set lid-close power settings so the alarm keeps sounding.",
+          "Set a password, fix lid-close power settings, then arm protection. Also covers Windows Smart App Control blocks for unsigned Official Builds.",
         keywords:
           "lid close alarm setup, smart app control, windows unsigned app, laptop power settings, prevent sleep lid close, first time setup",
         ogImage: "assets/dashboard-protected.jpg",
